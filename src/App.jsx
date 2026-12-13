@@ -46,6 +46,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [activeTab, setActiveTab] = useState("request");
+  const [showRoomChat, setShowRoomChat] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [orders, setOrders] = useState([]);
@@ -326,6 +327,7 @@ export default function App() {
   const handleCloseAndFormGroup = async ({ orderId, groupId, memberCount }) => {
     const result = await closeAndFormGroup({ orderId, groupId, memberCount });
     if (result?.formedGroup) {
+      setShowRoomChat(true);
       setActiveTab("rooms");
     } else {
       showToast("No other members joined. Order closed — you can order alone.");
@@ -480,20 +482,61 @@ export default function App() {
         {/* EXPLORE TAB (Quick-Launch Delivery Apps Directory) */}
         {activeTab === "explore" && <ExploreAppsView />}
 
-        {/* ROOMS TAB (Active Group + Previous Groups History) */}
+        {/* ROOMS TAB (Active Group Chat or Rooms List + Previous Groups History) */}
         {activeTab === "rooms" && (
-          <div className="space-y-8">
-            <ActiveGroupView
-              user={user}
-              profile={profile}
-              activeGroup={activeGroup}
-              incomingRequests={visibleIncomingRequests}
-              onRespondRequest={respondToJoinRequest}
-              onCloseGroup={closeOrderAndGroup}
-              onGoToNearby={() => setActiveTab("request")}
-              onGoToCreate={() => setActiveTab("create")}
-            />
-            <HistoryView user={user} groups={myGroups} />
+          <div className="space-y-6">
+            {activeGroup && showRoomChat ? (
+              <ActiveGroupView
+                user={user}
+                profile={profile}
+                activeGroup={activeGroup}
+                incomingRequests={visibleIncomingRequests}
+                onRespondRequest={respondToJoinRequest}
+                onCloseGroup={closeOrderAndGroup}
+                onBack={() => setShowRoomChat(false)}
+                onGoToNearby={() => setActiveTab("request")}
+                onGoToCreate={() => setActiveTab("create")}
+              />
+            ) : (
+              <>
+                {activeGroup ? (
+                  <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-[#188038] dark:bg-[#81c995]" />
+                        <p className="text-sm font-medium capitalize truncate">
+                          {activeGroup.platform} Active Group
+                        </p>
+                      </div>
+                      <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] mt-0.5">
+                        Cart: ₹{activeGroup.currentCart || 0} ·{" "}
+                        {(activeGroup.members || []).length || 1} members
+                        {activeGroup.orderStage ? ` · ${activeGroup.orderStage}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowRoomChat(true)}
+                      className="h-9 px-4 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium shrink-0"
+                    >
+                      Open chat
+                    </button>
+                  </div>
+                ) : (
+                  <ActiveGroupView
+                    user={user}
+                    profile={profile}
+                    activeGroup={null}
+                    incomingRequests={visibleIncomingRequests}
+                    onRespondRequest={respondToJoinRequest}
+                    onCloseGroup={closeOrderAndGroup}
+                    onGoToNearby={() => setActiveTab("request")}
+                    onGoToCreate={() => setActiveTab("create")}
+                  />
+                )}
+                <HistoryView user={user} groups={myGroups} />
+              </>
+            )}
           </div>
         )}
       </main>
@@ -506,10 +549,13 @@ export default function App() {
       )}
 
       {/* Floating Active Group Icon (bottom-right, above Rooms tab) */}
-      {activeGroup && activeTab !== "rooms" && (
+      {activeGroup && !(activeTab === "rooms" && showRoomChat) && (
         <button
           type="button"
-          onClick={() => setActiveTab("rooms")}
+          onClick={() => {
+            setShowRoomChat(true);
+            setActiveTab("rooms");
+          }}
           aria-label="Open active group chat"
           title="Open active group chat"
           className="fixed bottom-20 right-4 sm:right-6 z-40 h-11 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-[#1f1f1f] dark:text-[#e3e3e3] shadow-lg flex items-center gap-2.5"

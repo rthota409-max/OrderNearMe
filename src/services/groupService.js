@@ -6,6 +6,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
@@ -92,5 +93,40 @@ export async function sendSystemGroupMessage({
     text: trimmed,
     createdAtMs: Date.now(),
     createdAt: serverTimestamp(),
+  });
+}
+
+export async function saveGroupBillSplit({ groupId, billSplit }) {
+  if (!groupId || !billSplit) return;
+  await updateDoc(doc(db, "groups", groupId), {
+    billSplit,
+    updatedAtMs: Date.now(),
+  });
+}
+
+export async function toggleBillMemberPaid({ groupId, billSplit, memberUid }) {
+  if (!groupId || !billSplit || !Array.isArray(billSplit.items)) return;
+  const updatedItems = billSplit.items.map((item) =>
+    item.uid === memberUid ? { ...item, paid: !item.paid } : item
+  );
+  await updateDoc(doc(db, "groups", groupId), {
+    billSplit: {
+      ...billSplit,
+      items: updatedItems,
+    },
+    updatedAtMs: Date.now(),
+  });
+}
+
+export async function updateGroupOrderStage({ groupId, stage }) {
+  if (!groupId || !stage) return;
+  await updateDoc(doc(db, "groups", groupId), {
+    orderStage: stage,
+    orderStageUpdatedAtMs: Date.now(),
+  });
+  await sendSystemGroupMessage({
+    groupId,
+    type: "status_update",
+    text: `Status updated: ${stage}`,
   });
 }

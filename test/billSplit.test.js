@@ -14,12 +14,14 @@ test("calculateBillSplit splits taxes and coupons proportionally by cart %", () 
     totalTaxesAndFees: 25,
     totalCouponDiscount: 50,
     hostUid: "host",
+    hostUpiId: "ram@okicici",
   });
 
   assert.equal(split.totalCart, 250);
   assert.equal(split.taxes, 25);
   assert.equal(split.discount, 50);
   assert.equal(split.grandTotal, 225);
+  assert.equal(split.hostUpiId, "ram@okicici");
 
   const host = split.items.find((i) => i.uid === "host");
   const rahul = split.items.find((i) => i.uid === "m1");
@@ -28,8 +30,10 @@ test("calculateBillSplit splits taxes and coupons proportionally by cart %", () 
   // Rahul: 60% -> 150 + 15 - 30 = 135
   assert.equal(host.sharePercent, 40);
   assert.equal(host.finalPayable, 90);
+  assert.equal(host.paid, true);
   assert.equal(rahul.sharePercent, 60);
   assert.equal(rahul.finalPayable, 135);
+  assert.equal(rahul.paid, false);
   assert.equal(host.finalPayable + rahul.finalPayable, split.grandTotal);
 });
 

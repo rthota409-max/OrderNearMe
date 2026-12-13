@@ -7,6 +7,7 @@ export function calculateBillSplit({
   totalTaxesAndFees = 0,
   totalCouponDiscount = 0,
   hostUid = "",
+  hostUpiId = "",
 }) {
   const taxes = Math.max(0, Number(totalTaxesAndFees) || 0);
   const discount = Math.max(0, Number(totalCouponDiscount) || 0);
@@ -22,6 +23,7 @@ export function calculateBillSplit({
   const grandTotal = Math.max(0, Math.round(totalCart + taxes - discount));
 
   const items = normalizedMembers.map((m) => {
+    const isHost = m.role === "creator" || m.uid === hostUid;
     const shareRatio =
       totalCart > 0
         ? m.cart / totalCart
@@ -39,12 +41,13 @@ export function calculateBillSplit({
 
     return {
       ...m,
-      isHost: m.role === "creator" || m.uid === hostUid,
+      isHost,
       shareRatio,
       sharePercent,
       taxShare,
       discountShare,
       finalPayable,
+      paid: isHost ? true : false,
     };
   });
 
@@ -63,6 +66,8 @@ export function calculateBillSplit({
   }
 
   return {
+    splitId: `${Date.now()}`,
+    hostUpiId: (hostUpiId || "").trim(),
     totalCart: Math.round(totalCart),
     taxes: Math.round(taxes),
     discount: Math.round(discount),

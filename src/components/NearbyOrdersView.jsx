@@ -67,6 +67,9 @@ export default function NearbyOrdersView({
   }, [myRequests]);
 
   const handleOpenJoin = (order) => {
+    if (!order || order.creatorId === user.uid || order.ownerId === user.uid) {
+      return;
+    }
     setJoiningOrder(order);
     setContributionAmount("50");
     setItemNote("");
