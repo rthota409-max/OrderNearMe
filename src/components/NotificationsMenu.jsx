@@ -17,7 +17,11 @@ function formatNotifTime(ms) {
   }
 }
 
-export default function NotificationsMenu({ notifications = [], userUid = "" }) {
+export default function NotificationsMenu({
+  notifications = [],
+  userUid = "",
+  onNavigateDeepLink,
+}) {
   const [open, setOpen] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [clearedBeforeMs, setClearedBeforeMs] = useState(() => {
@@ -141,7 +145,13 @@ export default function NotificationsMenu({ notifications = [], userUid = "" }) 
               visibleNotifications.slice(0, 20).map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => !item.isRead && markNotificationRead(item.id)}
+                  onClick={() => {
+                    if (!item.isRead) markNotificationRead(item.id);
+                    if (item.deepLink && onNavigateDeepLink) {
+                      onNavigateDeepLink(item.deepLink);
+                      setOpen(false);
+                    }
+                  }}
                   className={`rounded-xl p-3 border cursor-pointer transition-colors ${
                     item.isRead
                       ? "bg-[#F8FAFC] border-slate-200/70 opacity-75"

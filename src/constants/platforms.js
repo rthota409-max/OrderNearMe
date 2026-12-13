@@ -51,6 +51,36 @@ export function canFormGroup(memberCount) {
   return Number(memberCount || 0) >= 2;
 }
 
+export function formatPlatformName(platform) {
+  const id = String(platform || "").toLowerCase().trim();
+  if (id === "blinkit") return "Blinkit";
+  if (id === "instamart") return "Swiggy Instamart";
+  if (id === "zepto") return "Zepto";
+  return platform || "Quick Commerce";
+}
+
+export function getTargetAmount(order) {
+  if (!order) return 0;
+  return Number(order.targetCart ?? order.targetAmount ?? order.myAmount ?? 0) || 0;
+}
+
+export function getCurrentCartAmount(order) {
+  if (!order) return 0;
+  return (
+    Number(
+      order.acceptedCartValue ??
+        order.currentCart ??
+        order.currentAmount ??
+        order.myAmount ??
+        0
+    ) || 0
+  );
+}
+
+export function getRemainingAmount(order) {
+  return Math.max(0, getTargetAmount(order) - getCurrentCartAmount(order));
+}
+
 export function isPastGroupHistory(group, nowMs = Date.now()) {
   if (!group || group.isSolo) return false;
   if ((group.memberIds?.length || 0) < 2) return false;

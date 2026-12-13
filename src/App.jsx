@@ -35,13 +35,22 @@ import {
   withdrawJoinRequest,
 } from "./services/joinService";
 import { subscribeMyGroups } from "./services/groupService";
-import { subscribeNotifications } from "./services/notificationService";
+import {
+  createNotification,
+  subscribeNotifications,
+} from "./services/notificationService";
 import {
   isGroupRatedByUser,
   skipGroupRatings,
   submitGroupRatings,
 } from "./services/ratingService";
-import { isGroupActive, isOrderActive, PLATFORMS } from "./constants/platforms";
+import {
+  formatPlatformName,
+  getRemainingAmount,
+  getTargetAmount,
+  isGroupActive,
+  isOrderActive,
+} from "./constants/platforms";
 import { isWithinRadius } from "./services/geo";
 import {
   dismissNotificationPrompt,
@@ -513,33 +522,37 @@ export default function App() {
       seenNearbyOrderIdsRef.current.add(order.id);
 
       if ((order.createdAtMs || 0) <= sessionStartMsRef.current) continue;
-      if ((order.creatorId || order.ownerId) === user.uid) continue;
+      const hostUid = order.hostId || order.creatorId || order.ownerId;
+      if (!hostUid || hostUid === user.uid) continue;
       if (!isOrderActive(order, now)) continue;
       if (!isWithinRadius(order, locationState.coords, 150)) continue;
       if (now - lastNearbyAlertMsRef.current < 30000) continue;
 
       lastNearbyAlertMsRef.current = now;
-      const pLabel =
-        PLATFORMS.find((p) => p.id === order.platform)?.label ||
-        order.platform ||
-        "Quick Commerce";
-      const needed = Math.max(
-        0,
-        (Number(order.targetAmount) || 0) - (Number(order.currentAmount) || 0)
-      );
+      const pLabel = formatPlatformName(order.platform);
+      const target = getTargetAmount(order);
+      const remaining = getRemainingAmount(order);
       const mins = Math.max(
         1,
         Math.ceil(((order.expiresAtMs || 0) - now) / 60000)
       );
+      const locationLabel = String(
+        order.address || order.locationLabel || order.hostAddress || ""
+      ).trim();
 
       const title = `Live ${pLabel} cart nearby!`;
-      const body = `₹${needed} needed for target · ${mins}m left.`;
-      showToast(`${title} ${body}`);
-      dispatchLocalOSNotification({
-        id: `nearby-${order.id}`,
+      const body = `₹${remaining} needed for ₹${target} target · ${mins}m left${
+        locationLabel ? ` · ${locationLabel}` : ""
+      }`;
+
+      createNotification({
+        docId: `nearby_${user.uid}_${order.id}`,
+        recipientId: user.uid,
+        senderId: hostUid,
         title,
         body,
-        tag: `nearby-order-${order.id}`,
+        type: "nearby_order",
+        tag: `nearby-${order.id}`,
         deepLink: "/?tab=request",
       });
     }
@@ -550,7 +563,6 @@ export default function App() {
     profile?.notificationsEnabled,
     profile?.nearbyAlertsEnabled,
     locationState.coords,
-    showToast,
   ]);
 
   const handleCloseAndFormGroup = async ({ orderId, groupId, memberCount }) => {
@@ -668,7 +680,11 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <NotificationsMenu notifications={notifications} userUid={user.uid} />
+            <NotificationsMenu
+              notifications={notifications}
+              userUid={user.uid}
+              onNavigateDeepLink={applyDeepLink}
+            />
             <ProfileMenu
               user={user}
               profile={profile}

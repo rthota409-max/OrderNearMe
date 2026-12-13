@@ -16,8 +16,8 @@ import {
   ACTIVE_GROUP_DURATION_MS,
   canFormGroup,
   EXTENSION_MS,
+  formatPlatformName,
   MAX_EXTENSIONS,
-  PLATFORMS,
 } from "../constants/platforms";
 import { validateOrderInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
@@ -154,10 +154,7 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
       const gData = groupSnap.data();
       const hostId = gData.creatorId || gData.ownerId || "";
       const hostName = gData.creatorName || "Host";
-      const platformName =
-        PLATFORMS.find((p) => p.id === gData.platform)?.name ||
-        gData.platform ||
-        "";
+      const platformName = formatPlatformName(gData.platform);
       const nonHostIds = (gData.memberIds || []).filter(
         (uid) => uid && uid !== hostId
       );
@@ -234,10 +231,7 @@ export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
       expiresAtMs: activeGroupExpiresAt,
     });
 
-    const platformName =
-      PLATFORMS.find((p) => p.id === orderData?.platform)?.name ||
-      orderData?.platform ||
-      "Group";
+    const platformName = formatPlatformName(orderData?.platform);
     const totalCart =
       orderData?.acceptedCartValue ?? orderData?.currentCart ?? orderData?.myAmount ?? 0;
     const hostName = orderData?.creatorName || "Host";
@@ -306,8 +300,7 @@ export async function cancelOrderWithNotifications({
 }) {
   if (!order?.id) return;
   const nowMs = Date.now();
-  const platformName =
-    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const platformName = formatPlatformName(order.platform);
   const reasonLabel = [reason, note].filter(Boolean).join(" — ");
   const reasonSuffix = reasonLabel ? ` (Reason: ${reasonLabel})` : "";
 
@@ -361,8 +354,7 @@ export async function cancelOrderWithNotifications({
 export async function removeAcceptedMember({ order, member }) {
   if (!order?.id || !member?.uid) return;
   const amount = Math.max(0, Number(member.amount) || 0);
-  const platformName =
-    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const platformName = formatPlatformName(order.platform);
 
   await updateDoc(doc(db, "orders", order.id), {
     acceptedRequesterIds: arrayRemove(member.uid),
@@ -415,8 +407,7 @@ export async function leaveOrderAsJoiner({
 }) {
   if (!order?.id || !user?.uid) return;
   const amount = Math.max(0, Number(myAmount) || 0);
-  const platformName =
-    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const platformName = formatPlatformName(order.platform);
   const userName = profile?.name || user.displayName || "A member";
 
   await updateDoc(doc(db, "orders", order.id), {
@@ -476,8 +467,7 @@ export async function handleOrderTimerExpiry({ order, pendingRequests = [] }) {
   if (!order?.id) return { formedGroup: false };
   const nowMs = Date.now();
   const memberCount = order.memberCount || 1;
-  const platformName =
-    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const platformName = formatPlatformName(order.platform);
   const orderPending = pendingRequests.filter(
     (r) => r.orderId === order.id && r.status === "pending"
   );

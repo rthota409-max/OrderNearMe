@@ -13,7 +13,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { PLATFORMS } from "../constants/platforms";
+import { formatPlatformName } from "../constants/platforms";
 import { validateJoinInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
 import { fetchUserRatingSummary } from "./ratingService";
@@ -99,8 +99,7 @@ export async function sendJoinRequest({ user, profile, order, input }) {
   });
 
   const requesterName = profile?.name || user.displayName || "User";
-  const platformName =
-    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const platformName = formatPlatformName(order.platform);
   const ratingSummary = await fetchUserRatingSummary(user.uid);
   const ratingStr = ratingSummary.averageRating.toFixed(1);
 
@@ -245,8 +244,7 @@ export async function respondToJoinRequest({ req, decision }) {
     });
   }
 
-  const platformName =
-    PLATFORMS.find((p) => p.id === req.platform)?.name || req.platform || "";
+  const platformName = formatPlatformName(req.platform);
   let hostName = "Host";
   if (req.orderId) {
     try {

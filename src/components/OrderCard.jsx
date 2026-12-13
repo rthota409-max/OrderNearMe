@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import {
   canFormGroup,
+  formatPlatformName,
+  getCurrentCartAmount,
+  getRemainingAmount,
+  getTargetAmount,
   MAX_EXTENSIONS,
   MAX_SEATS,
   PLATFORMS,
@@ -108,10 +112,7 @@ export default function OrderCard({
           // Ignore storage error
         }
         if (!alreadySent) {
-          const pLabel =
-            PLATFORMS.find((p) => p.id === order.platform)?.label ||
-            order.platform ||
-            "Order";
+          const pLabel = formatPlatformName(order.platform);
           createNotification({
             recipientId: hostUid,
             title: `2 minutes left · ${pLabel} order`,
@@ -189,10 +190,9 @@ export default function OrderCard({
   const platformMeta = PLATFORMS.find((p) => p.id === order.platform);
   const memberCount = order.memberCount || 1;
   const hasGroupMembers = canFormGroup(memberCount);
-  const targetCart = order.targetCart || order.myAmount || 0;
-  const acceptedCart =
-    order.acceptedCartValue ?? order.currentCart ?? order.myAmount ?? 0;
-  const needed = Math.max(0, targetCart - acceptedCart);
+  const targetCart = getTargetAmount(order);
+  const acceptedCart = getCurrentCartAmount(order);
+  const needed = getRemainingAmount(order);
   const progressPct =
     targetCart > 0
       ? Math.min(100, Math.round((acceptedCart / targetCart) * 100))

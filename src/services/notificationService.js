@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -37,6 +38,7 @@ export function subscribeNotifications(uid, callback) {
 }
 
 export async function createNotification({
+  docId = "",
   recipientId,
   senderId = "",
   title,
@@ -52,7 +54,13 @@ export async function createNotification({
   if (senderId && recipientId === senderId) return;
 
   try {
-    const ref = doc(collection(db, "notifications"));
+    const ref = docId
+      ? doc(db, "notifications", docId)
+      : doc(collection(db, "notifications"));
+    if (docId) {
+      const existing = await getDoc(ref);
+      if (existing.exists()) return;
+    }
     await setDoc(ref, {
       recipientId,
       senderId,

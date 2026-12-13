@@ -11,7 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { PLATFORMS } from "../constants/platforms";
+import { formatPlatformName } from "../constants/platforms";
 import { createNotification } from "./notificationService";
 
 export function subscribeMyGroups(uid, callback) {
@@ -85,10 +85,7 @@ export async function sendGroupMessage({ groupId, user, profile, text }) {
     const groupSnap = await getDoc(doc(db, "groups", groupId));
     if (groupSnap.exists()) {
       const groupData = groupSnap.data();
-      const platformName =
-        PLATFORMS.find((p) => p.id === groupData.platform)?.name ||
-        groupData.platform ||
-        "";
+      const platformName = formatPlatformName(groupData.platform);
       const recipients = (groupData.memberIds || []).filter(
         (uid) => uid && uid !== user.uid
       );
@@ -201,10 +198,7 @@ export async function updateGroupOrderStage({
     const groupSnap = await getDoc(doc(db, "groups", groupId));
     if (groupSnap.exists()) {
       const groupData = groupSnap.data();
-      const platformName =
-        PLATFORMS.find((p) => p.id === groupData.platform)?.name ||
-        groupData.platform ||
-        "";
+      const platformName = formatPlatformName(groupData.platform);
       const creatorId = hostUid || groupData.creatorId || groupData.ownerId || "";
       const resolvedHostName = hostName || groupData.creatorName || "Host";
       const recipients = (groupData.memberIds || []).filter(

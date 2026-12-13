@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { PLATFORMS, isGroupActive } from "../constants/platforms";
+import { formatPlatformName, PLATFORMS, isGroupActive } from "../constants/platforms";
 import {
   saveGroupBillSplit,
   sendGroupMessage,
@@ -141,10 +141,7 @@ export default function ActiveGroupView({
             type: "timer_warning",
             text: "Heads up: 5 minutes remaining on this active group room.",
           });
-          const pLabel =
-            PLATFORMS.find((p) => p.id === activeGroup.platform)?.label ||
-            activeGroup.platform ||
-            "Group";
+          const pLabel = formatPlatformName(activeGroup.platform);
           const recipientIds = Array.from(
             new Set([
               ...(activeGroup.memberIds || []),
@@ -376,10 +373,7 @@ export default function ActiveGroupView({
         text: fallbackText,
       });
 
-      const pLabel =
-        PLATFORMS.find((p) => p.id === activeGroup.platform)?.label ||
-        activeGroup.platform ||
-        "Group";
+      const pLabel = formatPlatformName(activeGroup.platform);
       const otherItems = (split.items || []).filter(
         (it) => !it.isHost && it.uid && it.uid !== user.uid
       );
