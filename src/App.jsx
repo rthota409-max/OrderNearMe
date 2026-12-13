@@ -41,11 +41,19 @@ import {
   skipGroupRatings,
   submitGroupRatings,
 } from "./services/ratingService";
-import { isGroupActive, isOrderActive } from "./constants/platforms";
+import { isGroupActive, isOrderActive, PLATFORMS } from "./constants/platforms";
+import { isWithinRadius } from "./services/geo";
+import {
+  dismissNotificationPrompt,
+  dispatchLocalOSNotification,
+  enablePushNotifications,
+  shouldPromptNotifications,
+} from "./services/pushService";
 import LoginView from "./components/LoginView";
 import OnboardingView from "./components/OnboardingView";
 import ProfileMenu from "./components/ProfileMenu";
 import NotificationsMenu from "./components/NotificationsMenu";
+import NotificationPermissionModal from "./components/NotificationPermissionModal";
 import NearbyOrdersView from "./components/NearbyOrdersView";
 import ExploreAppsView from "./components/ExploreAppsView";
 import CreateOrderView from "./components/CreateOrderView";
@@ -66,7 +74,49 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("request");
   const [showRoomChat, setShowRoomChat] = useState(true);
   const [manualRatingGroup, setManualRatingGroup] = useState(null);
+  const [showNotifPrompt, setShowNotifPrompt] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const sessionStartMsRef = useRef(Date.now());
+
+  const applyDeepLink = useCallback((urlOrSearch) => {
+    try {
+      const parsed = new URL(urlOrSearch, window.location.origin);
+      const roomParam = parsed.searchParams.get("room");
+      const tabParam = parsed.searchParams.get("tab");
+      if (roomParam) {
+        setActiveTab("rooms");
+        setShowRoomChat(true);
+      } else if (
+        tabParam &&
+        ["request", "create", "explore", "rooms"].includes(tabParam)
+      ) {
+        setActiveTab(tabParam);
+      }
+    } catch {
+      // Ignore malformed deep link
+    }
+  }, []);
+
+  useEffect(() => {
+    if (window.location.search) {
+      applyDeepLink(window.location.search);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("tab") || url.searchParams.has("room")) {
+        url.searchParams.delete("tab");
+        url.searchParams.delete("room");
+        window.history.replaceState({}, "", url.pathname + url.search);
+      }
+    }
+    const handleSwMessage = (event) => {
+      if (event.data?.type === "NAVIGATE_DEEP_LINK" && event.data?.url) {
+        applyDeepLink(event.data.url);
+      }
+    };
+    navigator.serviceWorker?.addEventListener("message", handleSwMessage);
+    return () => {
+      navigator.serviceWorker?.removeEventListener("message", handleSwMessage);
+    };
+  }, [applyDeepLink]);
 
   const [orders, setOrders] = useState([]);
   const [myRequests, setMyRequests] = useState([]);
@@ -352,7 +402,8 @@ export default function App() {
   };
 
   const seenNotifIdsRef = useRef(new Set());
-  const notifsInitializedRef = useRef(false);
+  const seenNearbyOrderIdsRef = useRef(new Set());
+  const lastNearbyAlertMsRef = useRef(0);
 
   const showToast = useCallback((message) => {
     setToast(message);
@@ -361,33 +412,146 @@ export default function App() {
     }, 4000);
   }, []);
 
-  // Trigger real-time toast whenever a new unread notification arrives
+  // Post-login notification permission modal (never shown before login)
+  useEffect(() => {
+    if (
+      user?.uid &&
+      profile?.profileCompleted &&
+      (locationState.status === "granted" || locationState.status === "error") &&
+      shouldPromptNotifications(user.uid, profile)
+    ) {
+      setShowNotifPrompt(true);
+    }
+  }, [user?.uid, profile, locationState.status]);
+
+  const handleAllowNotifications = async () => {
+    if (!user?.uid) return;
+    const res = await enablePushNotifications(user.uid);
+    setShowNotifPrompt(false);
+    if (res?.permission === "granted") {
+      setProfile((prev) =>
+        prev ? { ...prev, notificationsEnabled: true } : prev
+      );
+      showToast("Notifications enabled! You'll get live order and gate alerts.");
+    }
+  };
+
+  const handleDismissNotifications = () => {
+    if (user?.uid) {
+      dismissNotificationPrompt(user.uid);
+    }
+    setShowNotifPrompt(false);
+  };
+
+  // Trigger real-time toast & OS notification whenever a new unread notification arrives
   useEffect(() => {
     if (!user?.uid) {
       seenNotifIdsRef.current = new Set();
-      notifsInitializedRef.current = false;
-      return;
-    }
-    if (!notifsInitializedRef.current) {
-      for (const n of notifications) {
-        seenNotifIdsRef.current.add(n.id);
-      }
-      if (notifications.length > 0) {
-        notifsInitializedRef.current = true;
-      }
       return;
     }
 
-    const freshUnread = notifications.find(
-      (n) => !n.isRead && !seenNotifIdsRef.current.has(n.id)
+    const freshItems = notifications.filter(
+      (n) =>
+        !n.isRead &&
+        !seenNotifIdsRef.current.has(n.id) &&
+        (n.createdAtMs || 0) > sessionStartMsRef.current
     );
     for (const n of notifications) {
       seenNotifIdsRef.current.add(n.id);
     }
-    if (freshUnread) {
-      showToast(`${freshUnread.title}: ${freshUnread.body}`);
+
+    for (const item of freshItems) {
+      const isViewingSameChat =
+        item.type === "chat_message" &&
+        document.visibilityState === "visible" &&
+        activeTab === "rooms" &&
+        showRoomChat &&
+        activeGroup?.id === item.groupId;
+
+      if (isViewingSameChat) continue;
+
+      if (item === freshItems[0]) {
+        showToast(`${item.title}: ${item.body}`);
+      }
+
+      if (profile?.notificationsEnabled !== false) {
+        dispatchLocalOSNotification({
+          id: item.id,
+          title: item.title,
+          body: item.body,
+          tag: item.tag || item.id,
+          deepLink: item.deepLink || "/",
+          requireInteraction: Boolean(item.requireInteraction),
+        });
+      }
     }
-  }, [notifications, user?.uid, showToast]);
+  }, [
+    notifications,
+    user?.uid,
+    showToast,
+    activeTab,
+    showRoomChat,
+    activeGroup?.id,
+    profile?.notificationsEnabled,
+  ]);
+
+  // Trigger #12: Nearby 150m live order alert for opted-in users
+  useEffect(() => {
+    if (
+      !user?.uid ||
+      !profile?.profileCompleted ||
+      !locationState.coords ||
+      profile.notificationsEnabled === false ||
+      profile.nearbyAlertsEnabled === false
+    ) {
+      return;
+    }
+
+    const now = Date.now();
+    for (const order of orders) {
+      if (seenNearbyOrderIdsRef.current.has(order.id)) continue;
+      seenNearbyOrderIdsRef.current.add(order.id);
+
+      if ((order.createdAtMs || 0) <= sessionStartMsRef.current) continue;
+      if ((order.creatorId || order.ownerId) === user.uid) continue;
+      if (!isOrderActive(order, now)) continue;
+      if (!isWithinRadius(order, locationState.coords, 150)) continue;
+      if (now - lastNearbyAlertMsRef.current < 30000) continue;
+
+      lastNearbyAlertMsRef.current = now;
+      const pLabel =
+        PLATFORMS.find((p) => p.id === order.platform)?.label ||
+        order.platform ||
+        "Quick Commerce";
+      const needed = Math.max(
+        0,
+        (Number(order.targetAmount) || 0) - (Number(order.currentAmount) || 0)
+      );
+      const mins = Math.max(
+        1,
+        Math.ceil(((order.expiresAtMs || 0) - now) / 60000)
+      );
+
+      const title = `Live ${pLabel} cart nearby!`;
+      const body = `₹${needed} needed for target · ${mins}m left.`;
+      showToast(`${title} ${body}`);
+      dispatchLocalOSNotification({
+        id: `nearby-${order.id}`,
+        title,
+        body,
+        tag: `nearby-order-${order.id}`,
+        deepLink: "/?tab=request",
+      });
+    }
+  }, [
+    orders,
+    user?.uid,
+    profile?.profileCompleted,
+    profile?.notificationsEnabled,
+    profile?.nearbyAlertsEnabled,
+    locationState.coords,
+    showToast,
+  ]);
 
   const handleCloseAndFormGroup = async ({ orderId, groupId, memberCount }) => {
     const result = await closeAndFormGroup({ orderId, groupId, memberCount });
@@ -669,6 +833,14 @@ export default function App() {
           </ErrorBoundary>
         )}
       </main>
+
+      {/* Post-Login Notification Permission Modal */}
+      {showNotifPrompt && (
+        <NotificationPermissionModal
+          onAllow={handleAllowNotifications}
+          onDismiss={handleDismissNotifications}
+        />
+      )}
 
       {/* Post-Order Group Rating Modal */}
       {ratingModalGroup && (

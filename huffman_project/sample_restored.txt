@@ -1,0 +1,33 @@
+Project Evaluation Dataset: Custom Text Corpus for Data Compression Demo
+Target System: 24CS330 Data Structures Laboratory Evaluation System
+
+Section 1: Data Compression Mechanics
+Lossless file compression systems operate on redundant patterns present within input sequences.
+Standard computer encodings allocate a uniform sequence of eight digital bits for every unique symbol.
+In typical written language documents, character frequencies vary dramatically across the alphabet.
+Vowels like E, A, and O occur with high frequency, whereas letters like Z, Q, and X occur rarely.
+A uniform length of eight bits therefore allocates too much space to common symbols.
+
+Section 2: Optimal Prefix Trees
+A prefix-free code ensures that no binary bit pattern assigned to a character forms the prefix of another.
+Because of this prefix condition, a stream of encoded bits can be parsed uniquely from left to right.
+The decoder requires no explicit token delimiters, markers, or back-tracking logic during decompression.
+By navigating a binary search tree from root to leaf, symbols are emitted as leaves are reached.
+Once a leaf node is encountered, the decoding pointer immediately resets to the root.
+
+Section 3: Priority Queue Construction
+The algorithm constructs the binary tree through an iterative bottom-up process.
+First, a frequency counter scans the input sequence to determine symbol weights.
+Leaf nodes for each unique character are placed inside a binary min-heap priority queue.
+At each step, the two nodes with the lowest frequencies are removed from the priority queue.
+A new internal node is allocated whose frequency equals the sum of the two children.
+This new parent node is re-inserted into the priority queue.
+The process repeats until exactly one node remains, representing the root of the tree.
+
+Section 4: Technical Summary of Performance
+Original documents with skewed character distributions experience substantial storage reductions.
+Because high-probability characters obtain compact bit sequences (such as three or four bits),
+the total storage requirement decreases significantly.
+Simultaneously, preserving the statistical table allows the decompressor to reconstruct the tree.
+The output matches the source document byte-for-byte, ensuring complete lossless data recovery.
+This makes the Huffman coding scheme an ideal data structure project for 24CS330.

@@ -142,10 +142,39 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
     });
   }
   if (groupId) {
-    await updateDoc(doc(db, "groups", groupId), {
+    const groupRef = doc(db, "groups", groupId);
+    const groupSnap = await getDoc(groupRef);
+    await updateDoc(groupRef, {
       status: "closed",
       closedAtMs: nowMs,
     });
+
+    // Notify non-host members to rate the group
+    if (groupSnap.exists()) {
+      const gData = groupSnap.data();
+      const hostId = gData.creatorId || gData.ownerId || "";
+      const hostName = gData.creatorName || "Host";
+      const platformName =
+        PLATFORMS.find((p) => p.id === gData.platform)?.name ||
+        gData.platform ||
+        "";
+      const nonHostIds = (gData.memberIds || []).filter(
+        (uid) => uid && uid !== hostId
+      );
+      await Promise.all(
+        nonHostIds.map((recipientId) =>
+          createNotification({
+            recipientId,
+            senderId: hostId,
+            title: "Order completed · Rate your group",
+            body: `Tap to rate ${hostName} for your ${platformName} order.`,
+            type: "rate_prompt",
+            tag: `rate-${groupId}`,
+            deepLink: "/?tab=rooms",
+          })
+        )
+      );
+    }
   }
 }
 
@@ -310,9 +339,12 @@ export async function cancelOrderWithNotifications({
     ...recipientIds.map((recipientId) =>
       createNotification({
         recipientId,
-        title: "Order cancelled",
+        senderId: order.creatorId || order.ownerId || "",
+        title: "Order cancelled by host",
         body: `${order.creatorName || "Host"} cancelled the ${platformName} order${reasonSuffix}.`,
         type: "order_cancelled",
+        tag: `cancel-${order.id}`,
+        deepLink: "/?tab=request",
       })
     ),
     ...pendingRequests
@@ -365,9 +397,12 @@ export async function removeAcceptedMember({ order, member }) {
 
   await createNotification({
     recipientId: member.uid,
+    senderId: order.creatorId || order.ownerId || "",
     title: "Removed from order",
     body: `You were removed from ${order.creatorName || "the host"}'s ${platformName} order.`,
     type: "removed",
+    tag: `removed-${order.id}`,
+    deepLink: "/?tab=request",
   });
 }
 
@@ -422,11 +457,18 @@ export async function leaveOrderAsJoiner({
     });
   }
 
+  const currentTotal =
+    order.acceptedCartValue ?? order.currentCart ?? order.myAmount ?? 0;
+  const remainingCart = Math.max(0, currentTotal - amount);
+
   await createNotification({
     recipientId: order.ownerId || order.creatorId,
-    title: "Member left order",
-    body: `${userName} left your ${platformName} order (-₹${amount}).`,
+    senderId: user.uid,
+    title: `Member left your order (-₹${amount})`,
+    body: `${userName} left your ${platformName} order. Current cart: ₹${remainingCart}.`,
     type: "member_left",
+    tag: `left-${order.id}`,
+    deepLink: "/?tab=request",
   });
 }
 

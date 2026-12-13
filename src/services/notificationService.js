@@ -36,15 +36,33 @@ export function subscribeNotifications(uid, callback) {
   );
 }
 
-export async function createNotification({ recipientId, title, body, type = "info" }) {
+export async function createNotification({
+  recipientId,
+  senderId = "",
+  title,
+  body,
+  type = "info",
+  tag = "",
+  deepLink = "/?tab=request",
+  groupId = "",
+  requireInteraction = false,
+}) {
   if (!recipientId) return;
+  // Never notify a user about their own action
+  if (senderId && recipientId === senderId) return;
+
   try {
     const ref = doc(collection(db, "notifications"));
     await setDoc(ref, {
       recipientId,
+      senderId,
       title,
       body,
       type,
+      tag: tag || `${type}-${ref.id}`,
+      deepLink,
+      groupId,
+      requireInteraction: Boolean(requireInteraction),
       isRead: false,
       createdAtMs: Date.now(),
       createdAt: serverTimestamp(),

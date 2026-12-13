@@ -18,6 +18,7 @@ import {
   PLATFORMS,
 } from "../constants/platforms";
 import { fetchUserGender } from "../services/userService";
+import { createNotification } from "../services/notificationService";
 import UserRatingBadge from "./UserRatingBadge";
 
 const PLATFORM_ACCENT_BORDERS = {
@@ -74,6 +75,7 @@ export default function OrderCard({
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   const expiredTriggeredRef = useRef(false);
+  const twoMinWarningSentRef = useRef(false);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -85,6 +87,43 @@ export default function OrderCard({
   const isAcceptedMember =
     Array.isArray(order.acceptedRequesterIds) &&
     order.acceptedRequesterIds.includes(user.uid);
+
+  // Trigger 2-minute warning notification to Host before open order expires
+  useEffect(() => {
+    if (
+      isCreator &&
+      !twoMinWarningSentRef.current &&
+      typeof order.expiresAtMs === "number" &&
+      order.status === "open"
+    ) {
+      const msLeft = order.expiresAtMs - nowMs;
+      if (msLeft > 0 && msLeft <= 2 * 60 * 1000) {
+        twoMinWarningSentRef.current = true;
+        const storageKey = `onm_2m_warn_${order.id}`;
+        let alreadySent = false;
+        try {
+          alreadySent = localStorage.getItem(storageKey) === "1";
+          if (!alreadySent) localStorage.setItem(storageKey, "1");
+        } catch {
+          // Ignore storage error
+        }
+        if (!alreadySent) {
+          const pLabel =
+            PLATFORMS.find((p) => p.id === order.platform)?.label ||
+            order.platform ||
+            "Order";
+          createNotification({
+            recipientId: hostUid,
+            title: `2 minutes left · ${pLabel} order`,
+            body: "Your open order request is about to expire. Extend by +5 Min or form your group.",
+            type: "timer_warning",
+            tag: `timer-2m-${order.id}`,
+            deepLink: "/?tab=request",
+          }).catch(() => {});
+        }
+      }
+    }
+  }, [isCreator, nowMs, order.expiresAtMs, order.id, order.platform, order.status, hostUid]);
 
   // Trigger safe 00:00 timer expiry once on the host's client
   useEffect(() => {

@@ -13,8 +13,10 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import { PLATFORMS } from "../constants/platforms";
 import { validateJoinInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
+import { fetchUserRatingSummary } from "./ratingService";
 
 export function subscribeMyRequests(requesterId, callback) {
   if (!requesterId) {
@@ -96,11 +98,20 @@ export async function sendJoinRequest({ user, profile, order, input }) {
     createdAt: serverTimestamp(),
   });
 
+  const requesterName = profile?.name || user.displayName || "User";
+  const platformName =
+    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const ratingSummary = await fetchUserRatingSummary(user.uid);
+  const ratingStr = ratingSummary.averageRating.toFixed(1);
+
   await createNotification({
     recipientId: order.ownerId || order.creatorId,
-    title: "New join request",
-    body: `${profile?.name || user.displayName || "Someone"} wants to join with ₹${contributionAmount}.`,
+    senderId: user.uid,
+    title: `New join request (₹${contributionAmount})`,
+    body: `${requesterName} (★ ${ratingStr}) wants to join your ${platformName} order.`,
     type: "join_request",
+    tag: `join-req-${order.id}`,
+    deepLink: "/?tab=request",
   });
 
   return reqRef.id;
@@ -234,13 +245,36 @@ export async function respondToJoinRequest({ req, decision }) {
     });
   }
 
+  const platformName =
+    PLATFORMS.find((p) => p.id === req.platform)?.name || req.platform || "";
+  let hostName = "Host";
+  if (req.orderId) {
+    try {
+      const oSnap = await getDoc(doc(db, "orders", req.orderId));
+      if (oSnap.exists()) {
+        hostName = oSnap.data()?.creatorName || "Host";
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   await createNotification({
     recipientId: req.requesterId,
-    title: decision === "accepted" ? "Request accepted" : "Request declined",
+    senderId: req.ownerId || req.creatorId || "",
+    title:
+      decision === "accepted"
+        ? `Request accepted · ${platformName}`
+        : "Join request declined",
     body:
       decision === "accepted"
-        ? `Your ₹${req.contributionAmount || 0} request was accepted! Open Active Order to chat.`
-        : `Your request to join ${req.platform || "this"} order was declined.`,
+        ? `${hostName} accepted your ₹${req.contributionAmount || 0} request. Tap to open group chat.`
+        : `Your request for ${hostName}'s ${platformName} order was declined.`,
     type: decision === "accepted" ? "accepted" : "rejected",
+    tag: `req-${req.orderId || req.id}`,
+    deepLink:
+      decision === "accepted" && req.groupId
+        ? `/?room=${req.groupId}`
+        : "/?tab=request",
   });
 }

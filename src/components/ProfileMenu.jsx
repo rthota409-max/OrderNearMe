@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pencil, LogOut, Check, X, MapPin } from "lucide-react";
+import { Pencil, LogOut, Check, X, MapPin, Bell } from "lucide-react";
 import { GENDER_OPTIONS } from "../services/userService";
+import {
+  enablePushNotifications,
+  getNotificationPermission,
+  updateNotificationPreferences,
+} from "../services/pushService";
 import UserRatingBadge from "./UserRatingBadge";
 
 export default function ProfileMenu({
@@ -22,6 +27,14 @@ export default function ProfileMenu({
   const [gender, setGender] = useState(profile?.gender || "");
   const [address, setAddress] = useState(profile?.address || "");
   const [upiId, setUpiId] = useState(profile?.upiId || "");
+  const [notifEnabled, setNotifEnabled] = useState(
+    profile?.notificationsEnabled !== false
+  );
+  const [nearbyAlerts, setNearbyAlerts] = useState(
+    profile?.nearbyAlertsEnabled !== false
+  );
+  const [permState, setPermState] = useState(() => getNotificationPermission());
+  const [showBlockedHelp, setShowBlockedHelp] = useState(false);
 
   const menuRef = useRef(null);
 
@@ -31,6 +44,9 @@ export default function ProfileMenu({
     setGender(profile?.gender || "");
     setAddress(profile?.address || "");
     setUpiId(profile?.upiId || "");
+    setNotifEnabled(profile?.notificationsEnabled !== false);
+    setNearbyAlerts(profile?.nearbyAlertsEnabled !== false);
+    setPermState(getNotificationPermission());
   }, [profile]);
 
   useEffect(() => {
@@ -205,6 +221,103 @@ export default function ProfileMenu({
                       className="text-[#1A73E8] font-medium hover:underline shrink-0"
                     >
                       Allow
+                    </button>
+                  )}
+                </div>
+
+                {/* Notification Preferences */}
+                <div className="rounded-xl bg-white border border-slate-200/80 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Bell className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />
+                      <span className="font-semibold text-[#0F172A] truncate">
+                        Notification Preferences
+                      </span>
+                    </div>
+                    {permState === "granted" && notifEnabled ? (
+                      <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#16A34A] text-[10px] font-semibold">
+                        Allowed
+                      </span>
+                    ) : permState === "denied" ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowBlockedHelp((v) => !v)}
+                        className="px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[10px] font-semibold underline"
+                      >
+                        Blocked
+                      </button>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#64748B] text-[10px] font-semibold">
+                        Off
+                      </span>
+                    )}
+                  </div>
+
+                  {showBlockedHelp && permState === "denied" && (
+                    <p className="text-[11px] text-[#475569] bg-[#F8FAFC] rounded-lg p-2">
+                      Blocked in browser settings. Tap the lock icon in your address bar → Permissions → Allow Notifications, then reload.
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#475569]">Order &amp; Chat Notifications</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!notifEnabled && permState !== "granted") {
+                          const res = await enablePushNotifications(user?.uid);
+                          setPermState(res.permission);
+                          setNotifEnabled(res.permission === "granted");
+                        } else {
+                          const next = !notifEnabled;
+                          setNotifEnabled(next);
+                          await updateNotificationPreferences(user?.uid, {
+                            notificationsEnabled: next,
+                          });
+                        }
+                      }}
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                        notifEnabled && permState === "granted"
+                          ? "bg-[#E8F0FE] text-[#1967D2]"
+                          : "bg-slate-100 text-[#64748B]"
+                      }`}
+                    >
+                      {notifEnabled && permState === "granted" ? "On" : "Off"}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#475569]">Nearby Live Orders (150m)</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = !nearbyAlerts;
+                        setNearbyAlerts(next);
+                        await updateNotificationPreferences(user?.uid, {
+                          nearbyAlertsEnabled: next,
+                        });
+                      }}
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                        nearbyAlerts
+                          ? "bg-[#E8F0FE] text-[#1967D2]"
+                          : "bg-slate-100 text-[#64748B]"
+                      }`}
+                    >
+                      {nearbyAlerts ? "On" : "Off"}
+                    </button>
+                  </div>
+
+                  {permState === "default" && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await enablePushNotifications(user?.uid);
+                        setPermState(res.permission);
+                        setNotifEnabled(res.permission === "granted");
+                      }}
+                      className="w-full h-8 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[11px] font-semibold hover:bg-[#d2e3fc]"
+                    >
+                      Enable Browser Notifications
                     </button>
                   )}
                 </div>

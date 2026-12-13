@@ -69,6 +69,8 @@ export async function fetchUserProfile(uid) {
     gender: data.gender || "",
     address: data.address || "",
     upiId: data.upiId || "",
+    notificationsEnabled: data.notificationsEnabled !== false,
+    nearbyAlertsEnabled: data.nearbyAlertsEnabled !== false,
     profileCompleted: Boolean(data.profileCompleted),
   };
 

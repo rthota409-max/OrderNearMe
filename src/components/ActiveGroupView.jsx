@@ -24,6 +24,7 @@ import {
   toggleBillMemberPaid,
   updateGroupOrderStage,
 } from "../services/groupService";
+import { createNotification } from "../services/notificationService";
 import {
   calculateBillSplit,
   formatBillSplitMessage,
@@ -134,13 +135,37 @@ export default function ActiveGroupView({
       updateDoc(doc(db, "groups", activeGroup.id), {
         fiveMinWarningSent: true,
       })
-        .then(() =>
-          sendSystemGroupMessage({
+        .then(async () => {
+          await sendSystemGroupMessage({
             groupId: activeGroup.id,
             type: "timer_warning",
             text: "Heads up: 5 minutes remaining on this active group room.",
-          })
-        )
+          });
+          const pLabel =
+            PLATFORMS.find((p) => p.id === activeGroup.platform)?.label ||
+            activeGroup.platform ||
+            "Group";
+          const recipientIds = Array.from(
+            new Set([
+              ...(activeGroup.memberIds || []),
+              ...(activeGroup.members || []).map((m) => m.uid),
+              activeGroup.creatorId,
+            ].filter(Boolean))
+          );
+          await Promise.all(
+            recipientIds.map((rid) =>
+              createNotification({
+                recipientId: rid,
+                title: `5 minutes left · ${pLabel} room`,
+                body: "Your 30-minute active group window is ending soon.",
+                type: "timer_warning",
+                tag: `timer-5m-${activeGroup.id}`,
+                deepLink: `/?room=${activeGroup.id}`,
+                groupId: activeGroup.id,
+              })
+            )
+          );
+        })
         .catch(() => {});
     }
   }, [
@@ -255,7 +280,12 @@ export default function ActiveGroupView({
     }
     setUpdatingStage(true);
     try {
-      await updateGroupOrderStage({ groupId: activeGroup.id, stage });
+      await updateGroupOrderStage({
+        groupId: activeGroup.id,
+        stage,
+        hostUid: user.uid,
+        hostName: profile?.name || "Host",
+      });
     } finally {
       setUpdatingStage(false);
     }
@@ -345,6 +375,29 @@ export default function ActiveGroupView({
         billData: billPayload,
         text: fallbackText,
       });
+
+      const pLabel =
+        PLATFORMS.find((p) => p.id === activeGroup.platform)?.label ||
+        activeGroup.platform ||
+        "Group";
+      const otherItems = (split.items || []).filter(
+        (it) => !it.isHost && it.uid && it.uid !== user.uid
+      );
+      await Promise.all(
+        otherItems.map((it) =>
+          createNotification({
+            recipientId: it.uid,
+            senderId: user.uid,
+            title: `${hasPreviousBillSplit ? "Updated bill split" : "Bill split ready"} · Your share: ₹${it.finalPayable}`,
+            body: `Tap to view the ${pLabel} split breakdown.`,
+            type: "bill_split",
+            tag: `bill-${activeGroup.id}`,
+            deepLink: `/?room=${activeGroup.id}`,
+            groupId: activeGroup.id,
+          })
+        )
+      );
+
       setShowSplitModal(false);
     } finally {
       setSendingSplit(false);
@@ -370,6 +423,8 @@ export default function ActiveGroupView({
         groupId: activeGroup.id,
         billSplit,
         memberUid,
+        hostUid: user.uid,
+        hostName: profile?.name || "Host",
       });
     } finally {
       setTogglingPaidUid("");

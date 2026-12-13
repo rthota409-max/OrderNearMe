@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -10,6 +11,8 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import { PLATFORMS } from "../constants/platforms";
+import { createNotification } from "./notificationService";
 
 export function subscribeMyGroups(uid, callback) {
   if (!uid) {
@@ -65,14 +68,48 @@ export async function sendGroupMessage({ groupId, user, profile, text }) {
   const trimmed = (text || "").trim();
   if (!groupId || !user?.uid || !trimmed) return;
 
+  const senderName = profile?.name || user.displayName || "Member";
+  const preview = trimmed.slice(0, 500);
+
   const msgRef = doc(collection(db, "groups", groupId, "messages"));
   await setDoc(msgRef, {
     senderId: user.uid,
-    senderName: profile?.name || user.displayName || "Member",
-    text: trimmed.slice(0, 500),
+    senderName,
+    text: preview,
     createdAtMs: Date.now(),
     createdAt: serverTimestamp(),
   });
+
+  // Notify other room members with collapsing chat tag
+  try {
+    const groupSnap = await getDoc(doc(db, "groups", groupId));
+    if (groupSnap.exists()) {
+      const groupData = groupSnap.data();
+      const platformName =
+        PLATFORMS.find((p) => p.id === groupData.platform)?.name ||
+        groupData.platform ||
+        "";
+      const recipients = (groupData.memberIds || []).filter(
+        (uid) => uid && uid !== user.uid
+      );
+      await Promise.all(
+        recipients.map((recipientId) =>
+          createNotification({
+            recipientId,
+            senderId: user.uid,
+            title: `${senderName} · ${platformName} group`,
+            body: preview.slice(0, 120),
+            type: "chat_message",
+            tag: `chat-${groupId}`,
+            groupId,
+            deepLink: `/?room=${groupId}`,
+          })
+        )
+      );
+    }
+  } catch (err) {
+    console.warn("Chat notification skipped:", err);
+  }
 }
 
 export async function sendSystemGroupMessage({
@@ -104,11 +141,24 @@ export async function saveGroupBillSplit({ groupId, billSplit }) {
   });
 }
 
-export async function toggleBillMemberPaid({ groupId, billSplit, memberUid }) {
+export async function toggleBillMemberPaid({
+  groupId,
+  billSplit,
+  memberUid,
+  hostUid = "",
+  hostName = "Host",
+}) {
   if (!groupId || !billSplit || !Array.isArray(billSplit.items)) return;
-  const updatedItems = billSplit.items.map((item) =>
-    item.uid === memberUid ? { ...item, paid: !item.paid } : item
-  );
+  let targetItem = null;
+  const updatedItems = billSplit.items.map((item) => {
+    if (item.uid === memberUid) {
+      const nextPaid = !item.paid;
+      targetItem = { ...item, paid: nextPaid };
+      return targetItem;
+    }
+    return item;
+  });
+
   await updateDoc(doc(db, "groups", groupId), {
     billSplit: {
       ...billSplit,
@@ -116,9 +166,26 @@ export async function toggleBillMemberPaid({ groupId, billSplit, memberUid }) {
     },
     updatedAtMs: Date.now(),
   });
+
+  if (targetItem?.paid) {
+    await createNotification({
+      recipientId: memberUid,
+      senderId: hostUid,
+      title: "Marked as Paid ✓",
+      body: `${hostName} confirmed your ₹${targetItem.finalPayable} share.`,
+      type: "bill_paid",
+      tag: `paid-${groupId}-${memberUid}`,
+      deepLink: `/?room=${groupId}`,
+    });
+  }
 }
 
-export async function updateGroupOrderStage({ groupId, stage }) {
+export async function updateGroupOrderStage({
+  groupId,
+  stage,
+  hostUid = "",
+  hostName = "Host",
+}) {
   if (!groupId || !stage) return;
   await updateDoc(doc(db, "groups", groupId), {
     orderStage: stage,
@@ -129,4 +196,54 @@ export async function updateGroupOrderStage({ groupId, stage }) {
     type: "status_update",
     text: `Status updated: ${stage}`,
   });
+
+  try {
+    const groupSnap = await getDoc(doc(db, "groups", groupId));
+    if (groupSnap.exists()) {
+      const groupData = groupSnap.data();
+      const platformName =
+        PLATFORMS.find((p) => p.id === groupData.platform)?.name ||
+        groupData.platform ||
+        "";
+      const creatorId = hostUid || groupData.creatorId || groupData.ownerId || "";
+      const resolvedHostName = hostName || groupData.creatorName || "Host";
+      const recipients = (groupData.memberIds || []).filter(
+        (uid) => uid && uid !== creatorId
+      );
+
+      let title = `Order update · ${platformName}`;
+      let body = `${resolvedHostName} updated status to ${stage}.`;
+      let requireInteraction = false;
+
+      if (stage === "Ordering") {
+        title = `Ordering · ${platformName}`;
+        body = `${resolvedHostName} is placing the ${platformName} order.`;
+      } else if (stage === "Order Placed") {
+        title = `Order placed on ${platformName}!`;
+        body = `${resolvedHostName} placed the combined ${platformName} order.`;
+      } else if (stage === "Arrived at Gate") {
+        title = "Order arrived at gate!";
+        body = `Head down to collect your ${platformName} items from ${resolvedHostName}.`;
+        requireInteraction = true;
+      }
+
+      await Promise.all(
+        recipients.map((recipientId) =>
+          createNotification({
+            recipientId,
+            senderId: creatorId,
+            title,
+            body,
+            type: "order_stage",
+            tag: `stage-${groupId}`,
+            groupId,
+            deepLink: `/?room=${groupId}`,
+            requireInteraction,
+          })
+        )
+      );
+    }
+  } catch (err) {
+    console.warn("Stage notification skipped:", err);
+  }
 }

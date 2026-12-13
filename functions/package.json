@@ -1,0 +1,12 @@
+{
+  "name": "ordernearme-functions",
+  "description": "Firebase Cloud Functions for OrderNearMe push notifications",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.0.1"
+  }
+}
