@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { MessageSquare, X } from "lucide-react";
+import { MessageSquare, Star, X } from "lucide-react";
 import { PLATFORMS, isPastGroupHistory } from "../constants/platforms";
 import { subscribeGroupMessages } from "../services/groupService";
+import { isGroupRatedByUser } from "../services/ratingService";
 
-export default function HistoryView({ user, groups }) {
+export default function HistoryView({ user, groups = [], onRateGroup }) {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [messages, setMessages] = useState([]);
 
@@ -41,12 +42,15 @@ export default function HistoryView({ user, groups }) {
             const dateStr = group.createdAtMs
               ? new Date(group.createdAtMs).toLocaleString()
               : "";
-            const isCompleted = group.status === "completed";
+            const isCompleted =
+              group.status === "completed" || group.status === "closed";
+            const needsRating =
+              isCompleted && !isGroupRatedByUser(group, user?.uid);
 
             return (
               <div
                 key={group.id}
-                className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex items-center justify-between gap-3"
+                className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -69,14 +73,27 @@ export default function HistoryView({ user, groups }) {
                   <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">{dateStr}</p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedGroup(group)}
-                  className="h-9 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>View chat</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {needsRating && onRateGroup && (
+                    <button
+                      type="button"
+                      onClick={() => onRateGroup(group)}
+                      className="h-9 px-4 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#d2e3fc]"
+                    >
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span>Rate Group Members</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGroup(group)}
+                    className="h-9 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>View chat</span>
+                  </button>
+                </div>
               </div>
             );
           })}

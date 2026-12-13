@@ -15,6 +15,7 @@ import {
   PLATFORMS,
 } from "../constants/platforms";
 import { fetchUserGender } from "../services/userService";
+import { fetchUserRatingSummary } from "../services/ratingService";
 
 function formatCountdown(expiresAtMs, nowMs) {
   const diffSec = Math.max(0, Math.floor(((expiresAtMs || 0) - nowMs) / 1000));
@@ -43,11 +44,27 @@ export default function OrderCard({
   const [copied, setCopied] = useState(false);
   const [fallbackHostGender, setFallbackHostGender] = useState("");
   const [fallbackReqGenders, setFallbackReqGenders] = useState({});
+  const [hostRating, setHostRating] = useState(5.0);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const hostUid = order.creatorId || order.ownerId;
+    if (hostUid) {
+      fetchUserRatingSummary(hostUid).then((summary) => {
+        if (active && summary) {
+          setHostRating(summary.averageRating);
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [order.creatorId, order.ownerId]);
 
   useEffect(() => {
     let active = true;
@@ -175,7 +192,7 @@ export default function OrderCard({
             </p>
             <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[#f9ab00]">
               <Star className="w-3.5 h-3.5 fill-current" />
-              5.0
+              {hostRating.toFixed(1)}
             </span>
             { (order.hostGender || order.creatorGender || fallbackHostGender) && (
               <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">

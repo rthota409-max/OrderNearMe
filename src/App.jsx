@@ -25,6 +25,11 @@ import {
 } from "./services/joinService";
 import { subscribeMyGroups } from "./services/groupService";
 import { subscribeNotifications } from "./services/notificationService";
+import {
+  isGroupRatedByUser,
+  skipGroupRatings,
+  submitGroupRatings,
+} from "./services/ratingService";
 import { isGroupActive, isOrderActive } from "./constants/platforms";
 import LoginView from "./components/LoginView";
 import OnboardingView from "./components/OnboardingView";
@@ -35,6 +40,7 @@ import ExploreAppsView from "./components/ExploreAppsView";
 import CreateOrderView from "./components/CreateOrderView";
 import ActiveGroupView from "./components/ActiveGroupView";
 import HistoryView from "./components/HistoryView";
+import RateGroupModal from "./components/RateGroupModal";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 export default function App() {
@@ -48,6 +54,7 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [activeTab, setActiveTab] = useState("request");
   const [showRoomChat, setShowRoomChat] = useState(true);
+  const [manualRatingGroup, setManualRatingGroup] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [orders, setOrders] = useState([]);
@@ -182,6 +189,21 @@ export default function App() {
   const activeGroup = useMemo(() => {
     return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
   }, [myGroups, nowMs]);
+
+  const autoPendingRatingGroup = useMemo(() => {
+    if (!user?.uid) return null;
+    return (
+      myGroups.find(
+        (g) =>
+          !g.isSolo &&
+          (g.memberIds?.length || 0) >= 2 &&
+          (g.status === "closed" || g.status === "completed") &&
+          !isGroupRatedByUser(g, user.uid)
+      ) || null
+    );
+  }, [myGroups, user?.uid]);
+
+  const ratingModalGroup = manualRatingGroup || autoPendingRatingGroup;
 
   // Schedule exact timeout at activeGroupExpiresAt for instant auto-hide without page reload
   useEffect(() => {
@@ -340,6 +362,21 @@ export default function App() {
     if (reason === "ordered_alone") {
       showToast("Order closed — you can order alone.");
     }
+  };
+
+  const handleSubmitRatings = async ({ group, ratingsByUser }) => {
+    await submitGroupRatings({
+      group,
+      fromUserId: user.uid,
+      ratingsByUser,
+    });
+    setManualRatingGroup(null);
+    showToast("Thanks for rating your group!");
+  };
+
+  const handleSkipRatings = async ({ groupId }) => {
+    await skipGroupRatings({ groupId, userId: user.uid });
+    setManualRatingGroup(null);
   };
 
   if (!authReady || profileLoading) {
@@ -536,13 +573,28 @@ export default function App() {
                     onGoToCreate={() => setActiveTab("create")}
                   />
                 )}
-                <HistoryView user={user} groups={myGroups} />
+                <HistoryView
+                  user={user}
+                  groups={myGroups}
+                  onRateGroup={(grp) => setManualRatingGroup(grp)}
+                />
               </>
             )}
             </div>
           </ErrorBoundary>
         )}
       </main>
+
+      {/* Post-Order Group Rating Modal */}
+      {ratingModalGroup && (
+        <RateGroupModal
+          group={ratingModalGroup}
+          user={user}
+          onSubmitRatings={handleSubmitRatings}
+          onSkipRatings={handleSkipRatings}
+          onClose={() => setManualRatingGroup(null)}
+        />
+      )}
 
       {/* Toast confirmation */}
       {toast && (
