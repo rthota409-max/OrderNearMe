@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { validateJoinInput } from "./orderValidation";
+import { createNotification } from "./notificationService";
 
 export function subscribeMyRequests(requesterId, callback) {
   if (!requesterId) {
@@ -92,6 +93,13 @@ export async function sendJoinRequest({ user, profile, order, input }) {
     createdAt: serverTimestamp(),
   });
 
+  await createNotification({
+    recipientId: order.ownerId || order.creatorId,
+    title: "New join request",
+    body: `${profile?.name || user.displayName || "Someone"} wants to join with ₹${contributionAmount}.`,
+    type: "join_request",
+  });
+
   return reqRef.id;
 }
 
@@ -139,4 +147,14 @@ export async function respondToJoinRequest({ req, decision }) {
       });
     }
   }
+
+  await createNotification({
+    recipientId: req.requesterId,
+    title: decision === "accepted" ? "Request accepted" : "Request declined",
+    body:
+      decision === "accepted"
+        ? `You were accepted into the ${req.platform || ""} group.`
+        : `Your request for ${req.platform || "this"} order was declined.`,
+    type: decision === "accepted" ? "accepted" : "rejected",
+  });
 }

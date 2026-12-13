@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { MapPin, Compass, PlusCircle, Users, History } from "lucide-react";
+import { ShoppingBag, Plus, Compass, Users } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
 import {
   fetchUserProfile,
@@ -8,8 +8,11 @@ import {
   saveUserProfile,
 } from "./services/userService";
 import {
+  cancelOrOrderAlone,
+  closeAndFormGroup,
   closeOrderAndGroup,
   createOrder,
+  extendOrderTime,
   subscribeOrders,
 } from "./services/orderService";
 import {
@@ -20,10 +23,13 @@ import {
   withdrawJoinRequest,
 } from "./services/joinService";
 import { subscribeMyGroups } from "./services/groupService";
-import { isGroupActive } from "./constants/platforms";
+import { subscribeNotifications } from "./services/notificationService";
+import { isGroupActive, isOrderActive } from "./constants/platforms";
 import LoginView from "./components/LoginView";
 import OnboardingView from "./components/OnboardingView";
 import ProfileMenu from "./components/ProfileMenu";
+import NotificationsMenu from "./components/NotificationsMenu";
+import OrderCard from "./components/OrderCard";
 import NearbyOrdersView from "./components/NearbyOrdersView";
 import CreateOrderView from "./components/CreateOrderView";
 import ActiveGroupView from "./components/ActiveGroupView";
@@ -37,12 +43,13 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState("nearby");
+  const [activeTab, setActiveTab] = useState("request");
 
   const [orders, setOrders] = useState([]);
   const [myRequests, setMyRequests] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
   const [myGroups, setMyGroups] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   const [locationState, setLocationState] = useState({
     status: "idle", // idle | requesting | granted | error
@@ -130,20 +137,19 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Request location once signed in and onboarded
   useEffect(() => {
     if (user && profile?.profileCompleted && locationState.status === "idle") {
       requestLocation();
     }
   }, [user, profile?.profileCompleted, locationState.status, requestLocation]);
 
-  // Real-time Firestore listeners once onboarded
   useEffect(() => {
     if (!user?.uid || !profile?.profileCompleted) {
       setOrders([]);
       setMyRequests([]);
       setIncomingRequests([]);
       setMyGroups([]);
+      setNotifications([]);
       return;
     }
 
@@ -151,26 +157,38 @@ export default function App() {
     const unsubMyReq = subscribeMyRequests(user.uid, setMyRequests);
     const unsubIncoming = subscribeIncomingRequests(user.uid, setIncomingRequests);
     const unsubGroups = subscribeMyGroups(user.uid, setMyGroups);
+    const unsubNotifs = subscribeNotifications(user.uid, setNotifications);
 
     return () => {
       unsubOrders();
       unsubMyReq();
       unsubIncoming();
       unsubGroups();
+      unsubNotifs();
     };
   }, [user?.uid, profile?.profileCompleted]);
 
-  const activeGroup = useMemo(() => {
-    const nowMs = Date.now();
-    return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
-  }, [myGroups]);
+  const nowMs = Date.now();
 
-  const pendingIncomingCount = useMemo(() => {
-    if (!activeGroup) return 0;
-    return incomingRequests.filter(
-      (r) => r.status === "pending" && r.orderId === activeGroup.orderId
-    ).length;
-  }, [incomingRequests, activeGroup]);
+  const activeGroup = useMemo(() => {
+    return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
+  }, [myGroups, nowMs]);
+
+  const myActiveOrder = useMemo(() => {
+    if (!user?.uid) return null;
+    return (
+      orders.find(
+        (o) =>
+          (o.creatorId === user.uid || o.ownerId === user.uid) &&
+          isOrderActive(o, nowMs) &&
+          o.status !== "matched"
+      ) || null
+    );
+  }, [orders, user?.uid, nowMs]);
+
+  const pendingMyRequests = useMemo(() => {
+    return myRequests.filter((r) => r.status === "pending");
+  }, [myRequests]);
 
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
@@ -203,7 +221,7 @@ export default function App() {
       await signOut(auth);
       setProfile(null);
       setLocationState({ status: "idle", coords: null, error: "" });
-      setActiveTab("nearby");
+      setActiveTab("request");
     } catch (err) {
       setError(err?.message || "Could not sign out.");
     }
@@ -216,11 +234,16 @@ export default function App() {
       coords: locationState.coords,
       input,
     });
-    setActiveTab("group");
+    setActiveTab("request");
   };
 
   const handleSendJoinRequest = async ({ order, input }) => {
     await sendJoinRequest({ user, profile, order, input });
+  };
+
+  const handleCloseAndFormGroup = async ({ orderId, groupId }) => {
+    await closeAndFormGroup({ orderId, groupId });
+    setActiveTab("rooms");
   };
 
   if (!authReady || profileLoading) {
@@ -258,54 +281,26 @@ export default function App() {
     );
   }
 
-  const tabs = [
-    { id: "nearby", label: "Nearby", icon: Compass },
-    { id: "create", label: "Create", icon: PlusCircle },
-    {
-      id: "group",
-      label: "Group",
-      icon: Users,
-      badge: pendingIncomingCount > 0 ? pendingIncomingCount : activeGroup ? "•" : null,
-    },
-    { id: "history", label: "History", icon: History },
-  ];
-
   return (
-    <div className="min-h-screen flex flex-col bg-[#ffffff] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3]">
-      {/* Clean Google-style top header */}
+    <div className="min-h-screen flex flex-col bg-[#ffffff] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] pb-24">
+      {/* Top Header */}
       <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between bg-[#ffffff]/90 dark:bg-[#131314]/90 backdrop-blur border-b border-[#e8eaed] dark:border-[#282a2c]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1a73e8] flex items-center justify-center text-white font-semibold text-sm tracking-tight">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-full bg-[#1a73e8] flex items-center justify-center text-white font-semibold text-xs tracking-tight shrink-0">
             ONM
           </div>
-          <span className="text-[19px] font-medium tracking-tight">
-            OrderNearMe
-          </span>
+          <div className="min-w-0">
+            <p className="text-[17px] font-medium tracking-tight leading-tight">
+              OrderNearMe
+            </p>
+            <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate max-w-[160px] sm:max-w-[260px]">
+              {profile.address}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={requestLocation}
-            title="Refresh GPS location"
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]"
-          >
-            <MapPin
-              className={`w-3.5 h-3.5 ${
-                locationState.status === "granted"
-                  ? "text-[#188038] dark:text-[#81c995]"
-                  : "text-[#d93025] dark:text-[#f28b82]"
-              }`}
-            />
-            <span>
-              {locationState.status === "granted"
-                ? "150m GPS active"
-                : locationState.status === "requesting"
-                ? "Locating..."
-                : "Enable location"}
-            </span>
-          </button>
-
+        <div className="flex items-center gap-2 shrink-0">
+          <NotificationsMenu notifications={notifications} />
           <ProfileMenu
             user={user}
             profile={profile}
@@ -317,53 +312,113 @@ export default function App() {
         </div>
       </header>
 
-      {/* Clean Navigation Tabs */}
-      <nav className="border-b border-[#e8eaed] dark:border-[#282a2c] bg-[#ffffff] dark:bg-[#131314]">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative h-12 px-4 inline-flex items-center gap-2 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                  active
-                    ? "border-[#1a73e8] text-[#1a73e8] dark:border-[#8ab4f8] dark:text-[#8ab4f8]"
-                    : "border-transparent text-[#5f6368] dark:text-[#9aa0a6] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3]"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/20 dark:text-[#8ab4f8]">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
       {/* Main Content */}
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {activeTab === "nearby" && (
-          <NearbyOrdersView
-            user={user}
-            locationState={locationState}
-            onRequestLocation={requestLocation}
-            orders={orders}
-            myRequests={myRequests}
-            hasActiveGroup={Boolean(activeGroup)}
-            onSendJoinRequest={handleSendJoinRequest}
-            onWithdrawRequest={withdrawJoinRequest}
-            onGoToCreate={() => setActiveTab("create")}
-            onGoToGroup={() => setActiveTab("group")}
-          />
+      <main className="flex-1 max-w-xl w-full mx-auto px-4 pt-4 space-y-4">
+        {/* Nearby Orders Near You Banner */}
+        <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                locationState.status === "granted"
+                  ? "bg-[#188038] dark:bg-[#81c995]"
+                  : "bg-[#d93025]"
+              }`}
+            />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-medium truncate">
+                Nearby Orders Near You
+              </p>
+              <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                {locationState.status === "granted"
+                  ? "Showing only orders within 150m of your GPS location"
+                  : locationState.status === "requesting"
+                  ? "Requesting GPS location..."
+                  : "Allow location to see orders within 150m"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={requestLocation}
+            className="shrink-0 px-3 py-1 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] text-[11px] font-medium hover:bg-[#d2e3fc]"
+          >
+            150m Near Only
+          </button>
+        </div>
+
+        {/* REQUEST TAB */}
+        {activeTab === "request" && (
+          <div className="space-y-4">
+            {myActiveOrder ? (
+              <OrderCard
+                order={myActiveOrder}
+                user={user}
+                pendingRequests={incomingRequests.filter(
+                  (r) => r.status === "pending" && r.orderId === myActiveOrder.id
+                )}
+                onRespondRequest={respondToJoinRequest}
+                onCloseAndFormGroup={handleCloseAndFormGroup}
+                onExtendTime={extendOrderTime}
+                onOrderAlone={cancelOrOrderAlone}
+                onCancelOrder={cancelOrOrderAlone}
+              />
+            ) : pendingMyRequests.length > 0 ? (
+              <div className="space-y-3">
+                <p className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] px-1">
+                  Your Pending Join Requests
+                </p>
+                {pendingMyRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium capitalize">
+                        {req.platform} · ₹{req.contributionAmount}
+                      </p>
+                      <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                        Waiting for host to accept{req.itemNote ? ` · ${req.itemNote}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => withdrawJoinRequest(req.id)}
+                      className="h-8 px-3.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6]"
+                    >
+                      Withdraw
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
+                <p className="text-base font-medium">No active order request</p>
+                <p className="mt-1 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
+                  Create an order or explore nearby orders within 150m.
+                </p>
+                <div className="mt-5 flex items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("explore")}
+                    className="h-10 px-5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                  >
+                    Explore nearby
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("create")}
+                    className="h-10 px-5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium"
+                  >
+                    Create order
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
+        {/* CREATE TAB */}
         {activeTab === "create" && (
           <CreateOrderView
             profile={profile}
@@ -371,27 +426,154 @@ export default function App() {
             onRequestLocation={requestLocation}
             hasActiveGroup={Boolean(activeGroup)}
             onCreateOrder={handleCreateOrder}
-            onGoToGroup={() => setActiveTab("group")}
+            onGoToGroup={() => setActiveTab("rooms")}
           />
         )}
 
-        {activeTab === "group" && (
-          <ActiveGroupView
+        {/* EXPLORE TAB */}
+        {activeTab === "explore" && (
+          <NearbyOrdersView
             user={user}
-            profile={profile}
-            activeGroup={activeGroup}
+            locationState={locationState}
+            onRequestLocation={requestLocation}
+            orders={orders}
+            myRequests={myRequests}
             incomingRequests={incomingRequests}
+            hasActiveGroup={Boolean(activeGroup)}
+            onSendJoinRequest={handleSendJoinRequest}
+            onWithdrawRequest={withdrawJoinRequest}
             onRespondRequest={respondToJoinRequest}
-            onCloseGroup={closeOrderAndGroup}
-            onGoToNearby={() => setActiveTab("nearby")}
+            onCloseAndFormGroup={handleCloseAndFormGroup}
+            onExtendTime={extendOrderTime}
+            onOrderAlone={cancelOrOrderAlone}
+            onCancelOrder={cancelOrOrderAlone}
             onGoToCreate={() => setActiveTab("create")}
+            onGoToGroup={() => setActiveTab("rooms")}
           />
         )}
 
-        {activeTab === "history" && (
-          <HistoryView user={user} groups={myGroups} />
+        {/* ROOMS TAB (Active Group + Previous Groups History) */}
+        {activeTab === "rooms" && (
+          <div className="space-y-8">
+            <ActiveGroupView
+              user={user}
+              profile={profile}
+              activeGroup={activeGroup}
+              incomingRequests={incomingRequests}
+              onRespondRequest={respondToJoinRequest}
+              onCloseGroup={closeOrderAndGroup}
+              onGoToNearby={() => setActiveTab("explore")}
+              onGoToCreate={() => setActiveTab("create")}
+            />
+            <HistoryView user={user} groups={myGroups} />
+          </div>
         )}
       </main>
+
+      {/* Bottom Navigation Bar (Request | Create | Explore | Rooms) */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[#e8eaed] dark:border-[#282a2c] bg-[#ffffff]/95 dark:bg-[#131314]/95 backdrop-blur">
+        <div className="max-w-xl mx-auto h-16 px-2 grid grid-cols-4 items-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab("request")}
+            className="flex flex-col items-center justify-center gap-1"
+          >
+            <div
+              className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
+                activeTab === "request"
+                  ? "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/25 dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4" />
+            </div>
+            <span
+              className={`text-[11px] font-medium ${
+                activeTab === "request"
+                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              Request
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("create")}
+            className="flex flex-col items-center justify-center gap-1"
+          >
+            <div
+              className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
+                activeTab === "create"
+                  ? "bg-[#1a73e8] text-white dark:bg-[#8ab4f8] dark:text-[#041e49]"
+                  : "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/20 dark:text-[#8ab4f8]"
+              }`}
+            >
+              <Plus className="w-4 h-4" />
+            </div>
+            <span
+              className={`text-[11px] font-medium ${
+                activeTab === "create"
+                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              Create
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("explore")}
+            className="flex flex-col items-center justify-center gap-1"
+          >
+            <div
+              className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
+                activeTab === "explore"
+                  ? "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/25 dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              <Compass className="w-4 h-4" />
+            </div>
+            <span
+              className={`text-[11px] font-medium ${
+                activeTab === "explore"
+                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              Explore
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("rooms")}
+            className="flex flex-col items-center justify-center gap-1"
+          >
+            <div
+              className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
+                activeTab === "rooms"
+                  ? "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/25 dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              <Users className="w-4 h-4" />
+            </div>
+            <span
+              className={`text-[11px] font-medium ${
+                activeTab === "rooms"
+                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
+                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+              }`}
+            >
+              Rooms
+            </span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

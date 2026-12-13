@@ -8,6 +8,9 @@ export const PLATFORM_IDS = PLATFORMS.map((p) => p.id);
 
 export const MAX_DISTANCE_METERS = 150;
 export const ORDER_EXPIRY_MS = 60 * 60 * 1000; // 60 minutes
+export const EXTENSION_MS = 5 * 60 * 1000; // +5 minutes
+export const MAX_EXTENSIONS = 2;
+export const MAX_SEATS = 6;
 export const MIN_CONTRIBUTION = 15;
 
 export function isOrderActive(order, nowMs = Date.now()) {

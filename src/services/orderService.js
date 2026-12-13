@@ -9,7 +9,11 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { ORDER_EXPIRY_MS } from "../constants/platforms";
+import {
+  EXTENSION_MS,
+  MAX_EXTENSIONS,
+  ORDER_EXPIRY_MS,
+} from "../constants/platforms";
 import { validateOrderInput } from "./orderValidation";
 
 export { validateOrderInput };
@@ -115,6 +119,60 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
   if (groupId) {
     await updateDoc(doc(db, "groups", groupId), {
       status: "completed",
+      closedAtMs: nowMs,
+    });
+  }
+}
+
+export async function closeAndFormGroup({ orderId, groupId }) {
+  const nowMs = Date.now();
+  if (orderId) {
+    await updateDoc(doc(db, "orders", orderId), {
+      status: "matched",
+      lockedAtMs: nowMs,
+    });
+  }
+  if (groupId) {
+    await updateDoc(doc(db, "groups", groupId), {
+      status: "active",
+      lockedAtMs: nowMs,
+    });
+  }
+}
+
+export async function extendOrderTime(order) {
+  if (!order?.id) throw new Error("Missing order.");
+  const currentExt = order.extensionCount || 0;
+  if (currentExt >= MAX_EXTENSIONS) {
+    throw new Error(`Maximum ${MAX_EXTENSIONS} extensions reached.`);
+  }
+
+  const baseExpires = Math.max(Date.now(), order.expiresAtMs || Date.now());
+  const nextExpires = baseExpires + EXTENSION_MS;
+
+  await updateDoc(doc(db, "orders", order.id), {
+    expiresAtMs: nextExpires,
+    extensionCount: currentExt + 1,
+  });
+
+  if (order.groupId) {
+    await updateDoc(doc(db, "groups", order.groupId), {
+      expiresAtMs: nextExpires,
+    });
+  }
+}
+
+export async function cancelOrOrderAlone({ orderId, groupId, reason = "cancelled" }) {
+  const nowMs = Date.now();
+  if (orderId) {
+    await updateDoc(doc(db, "orders", orderId), {
+      status: reason,
+      closedAtMs: nowMs,
+    });
+  }
+  if (groupId) {
+    await updateDoc(doc(db, "groups", groupId), {
+      status: "closed",
       closedAtMs: nowMs,
     });
   }
