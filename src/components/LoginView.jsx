@@ -184,31 +184,28 @@ export default function LoginView({ onSignIn, loading, error }) {
 
       <main className="relative z-10 flex-1">
         {/* Hero Section (2-Column Split on Desktop) */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-16 sm:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left Column: Value Proposition + Realistic Live Preview */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 min-h-[75vh] py-12 flex items-center">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Value Proposition */}
             <div className="lg:col-span-7 space-y-6 animate-m3-fade-in">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E8F0FE] border border-blue-200/70 text-[#1967D2] text-xs font-semibold">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#16A34A]" />
                 </span>
-                <span>Built for Hostels, PGs &amp; Apartments · 150m Radius</span>
+                <span>Hostels · PGs · Apartments · Within 150m</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] leading-[1.12]">
-                Order Nearby. Share the Cart, Save Together.
+                Small cart? Order with people nearby.
               </h1>
 
-              <p className="text-base sm:text-lg text-[#334155] leading-relaxed max-w-2xl">
-                Need just a few items from Blinkit, Swiggy Instamart, or Zepto? Find people within 150 meters ordering right now—combine carts to reach free-delivery minimums, reduce per-person fees, and optionally calculate each person&apos;s share.
+              <p className="text-base sm:text-lg text-[#334155] leading-relaxed max-w-xl">
+                See who&apos;s ordering from Blinkit, Swiggy Instamart, or Zepto within 150 meters right now. Pool your carts to hit free delivery and save on extra fees.
               </p>
 
-              {/* Supported Platform Pills + Secondary CTA */}
+              {/* Supported Platform Pills */}
               <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-xs font-semibold text-[#334155]">
-                  Coordinate carts for:
-                </span>
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-amber-200/80 shadow-sm text-xs font-semibold text-[#0F172A]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
                   Blinkit
@@ -221,83 +218,41 @@ export default function LoginView({ onSignIn, loading, error }) {
                   <span className="w-2.5 h-2.5 rounded-full bg-[#7C3AED]" />
                   Zepto
                 </span>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("how-it-works")}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 bg-white/80 hover:bg-white text-xs font-semibold text-[#1A73E8] shadow-sm transition-all"
-                >
-                  <span>See how it works</span>
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
               </div>
 
-              {/* Trust Metrics */}
+              {/* Feature Highlights Row */}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm font-medium text-[#334155]">
                 <span className="inline-flex items-center gap-1.5">
                   <Radar className="w-4 h-4 text-[#1A73E8]" />
-                  150m Live Radar
+                  150m nearby only
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-[#1A73E8]" />
+                  Live timers
                 </span>
                 <span className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1.5">
                   <Receipt className="w-4 h-4 text-[#1A73E8]" />
-                  Optional Bill Split
-                </span>
-                <span className="text-slate-300">·</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#1A73E8]" />
-                  Member Ratings
+                  Easy bill split
                 </span>
               </div>
 
-              {/* Realistic Non-Interactive Live Order Preview Card */}
-              <div className="pt-2 max-w-md">
-                <div
-                  aria-label="Live order preview"
-                  className="rounded-2xl border border-slate-200/80 border-l-4 border-l-[#F59E0B] bg-white/90 backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.06)] p-4 space-y-3 select-none"
+              {/* Clean Secondary Link */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("how-it-works")}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1A73E8] hover:text-[#1557B0] transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#f8cb46] text-[#1f1f1f] text-[11px] font-semibold">
-                        Blinkit
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold tabular-nums text-[#0F172A]">
-                        Seats 2/6
-                      </span>
-                      <span className="text-[11px] font-medium text-[#475569]">
-                        Live preview
-                      </span>
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[11px] font-bold tabular-nums inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      12:30 left
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-[#334155]">
-                        Current Cart:{" "}
-                        <strong className="font-bold tabular-nums text-[#0F172A]">
-                          ₹140 / ₹199
-                        </strong>
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#16A34A] text-[11px] font-bold tabular-nums">
-                        ₹59 needed
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-slate-200/90 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#1A73E8] to-[#16A34A]"
-                        style={{ width: "70%" }}
-                      />
-                    </div>
-                  </div>
-                </div>
+                  <span>See how it works</span>
+                  <ArrowDown className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
             {/* Right Column: Upgraded Google Sign-In Card */}
-            <div className="lg:col-span-5 lg:mt-4" id="signin-card">
+            <div className="lg:col-span-5" id="signin-card">
               <div className="rounded-3xl border border-slate-200/80 bg-white/85 backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.06)] p-7 sm:p-9 animate-m3-fade-in">
                 <div className="flex flex-col items-center text-center">
                   <div className="w-12 h-12 rounded-2xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center font-semibold text-base mb-5">
@@ -308,7 +263,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                     Sign in to OrderNearMe
                   </h2>
                   <p className="mt-2 text-sm text-[#334155] leading-relaxed">
-                    Sign in with Google to get started and keep your profile consistent across orders.
+                    Sign in with Google to post a cart or join a nearby order.
                   </p>
 
                   {error && (
@@ -334,7 +289,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                   <p className="mt-5 inline-flex items-start gap-1.5 text-xs text-[#475569] leading-relaxed text-left">
                     <ShieldCheck className="w-4 h-4 text-[#1A73E8] shrink-0 mt-0.5" />
                     <span>
-                      Location access is requested next solely to match you with active orders within 150m.
+                      Location is only used to match you with orders within 150m.
                     </span>
                   </p>
                 </div>
