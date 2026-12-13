@@ -85,32 +85,79 @@ export function getRemainingAmount(order) {
   return Math.max(0, getTargetAmount(order) - getCurrentCartAmount(order));
 }
 
-export function isScheduledOrder(item) {
-  return Boolean(
-    item &&
-      item.orderType === "scheduled" &&
-      typeof item.scheduledAt === "number" &&
-      Number.isFinite(item.scheduledAt)
+export function toEpochMs(val) {
+  if (typeof val === "number" && Number.isFinite(val)) return val;
+  if (val && typeof val.toMillis === "function") return val.toMillis();
+  if (val && typeof val.seconds === "number") return val.seconds * 1000;
+  return null;
+}
+
+export function getScheduledOrderState(order, nowMs = Date.now()) {
+  if (!order) {
+    return {
+      isScheduled: false,
+      targetTime: null,
+      msRemaining: 0,
+      requestsOpenAt: null,
+      isBeforeLastHour: false,
+      isInsideLastHour: false,
+      isPastScheduledTime: false,
+      formattedDateTime: "",
+      formattedRequestsOpenAt: "",
+    };
+  }
+  const scheduledMs = toEpochMs(order.scheduledAt);
+  const expiresMs = toEpochMs(order.expiresAtMs) ?? toEpochMs(order.expiresAt);
+  const targetTime = scheduledMs ?? expiresMs;
+  const msRemaining = typeof targetTime === "number" ? targetTime - nowMs : 0;
+  const isScheduled = Boolean(
+    order.orderType === "scheduled" ||
+      order.status === "scheduled" ||
+      scheduledMs !== null ||
+      msRemaining > SCHEDULED_WINDOW_MS
   );
+  const isBeforeLastHour = isScheduled && msRemaining > SCHEDULED_WINDOW_MS;
+  const isInsideLastHour =
+    isScheduled && msRemaining > 0 && msRemaining <= SCHEDULED_WINDOW_MS;
+  const isPastScheduledTime =
+    isScheduled && typeof targetTime === "number" && nowMs >= targetTime;
+  const requestsOpenAt =
+    typeof targetTime === "number" ? targetTime - SCHEDULED_WINDOW_MS : null;
+
+  return {
+    isScheduled,
+    targetTime,
+    msRemaining,
+    requestsOpenAt,
+    isBeforeLastHour,
+    isInsideLastHour,
+    isPastScheduledTime,
+    formattedDateTime: targetTime ? formatScheduledDateTime(targetTime) : "",
+    formattedRequestsOpenAt: requestsOpenAt
+      ? formatScheduledOpenTime(targetTime)
+      : "",
+  };
+}
+
+export function isScheduledOrder(item) {
+  return getScheduledOrderState(item).isScheduled;
 }
 
 export function isScheduledBeforeWindow(order, nowMs = Date.now()) {
-  if (!isScheduledOrder(order)) return false;
-  return order.scheduledAt - nowMs > SCHEDULED_WINDOW_MS;
+  return getScheduledOrderState(order, nowMs).isBeforeLastHour;
 }
 
 export function isScheduledInsideLastHour(order, nowMs = Date.now()) {
-  if (!isScheduledOrder(order)) return false;
-  const diff = order.scheduledAt - nowMs;
-  return diff > 0 && diff <= SCHEDULED_WINDOW_MS;
+  return getScheduledOrderState(order, nowMs).isInsideLastHour;
 }
 
 export function isBlockingActiveOrder(order, nowMs = Date.now()) {
   if (!order || !isOrderActive(order, nowMs) || order.status === "matched") {
     return false;
   }
-  if (isScheduledOrder(order)) {
-    return order.scheduledAt - nowMs <= SCHEDULED_BLOCKING_WINDOW_MS;
+  const sched = getScheduledOrderState(order, nowMs);
+  if (sched.isScheduled && typeof sched.targetTime === "number") {
+    return sched.msRemaining <= SCHEDULED_BLOCKING_WINDOW_MS;
   }
   return true;
 }

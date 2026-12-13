@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MapPin, ArrowRight, X, Radar } from "lucide-react";
 import {
+  getScheduledOrderState,
   MAX_DISTANCE_METERS,
   MIN_CONTRIBUTION,
   PLATFORMS,
@@ -118,6 +119,9 @@ export default function NearbyOrdersView({
     if (!order || order.creatorId === user.uid || order.ownerId === user.uid) {
       return;
     }
+    if (getScheduledOrderState(order, nowMs).isBeforeLastHour) {
+      return;
+    }
     setJoiningOrder(order);
     setContributionAmount("50");
     setItemNote("");
@@ -166,7 +170,7 @@ export default function NearbyOrdersView({
   return (
     <div className="space-y-4">
       {/* Live Platform Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+      <div className="flex items-center flex-wrap gap-2 py-0.5">
         <button
           type="button"
           onClick={() => setPlatformFilter("all")}

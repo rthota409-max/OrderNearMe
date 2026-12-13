@@ -14,13 +14,10 @@ import {
 import {
   canFormGroup,
   formatPlatformName,
-  formatScheduledDateTime,
-  formatScheduledOpenTime,
   getCurrentCartAmount,
   getRemainingAmount,
+  getScheduledOrderState,
   getTargetAmount,
-  isScheduledBeforeWindow,
-  isScheduledOrder,
   MAX_EXTENSIONS,
   MAX_SEATS,
   PLATFORMS,
@@ -194,10 +191,15 @@ export default function OrderCard({
   const platformMeta = PLATFORMS.find((p) => p.id === order.platform);
   const memberCount = order.memberCount || 1;
   const hasGroupMembers = canFormGroup(memberCount);
-  const isScheduled = isScheduledOrder(order);
-  const beforeScheduledWindow = isScheduledBeforeWindow(order, nowMs);
-  const scheduledLabel = isScheduled ? formatScheduledDateTime(order.scheduledAt) : "";
-  const scheduledLockClose = isScheduled && hasGroupMembers && nowMs < order.scheduledAt;
+  const schedState = getScheduledOrderState(order, nowMs);
+  const isScheduled = schedState.isScheduled;
+  const beforeScheduledWindow = schedState.isBeforeLastHour;
+  const scheduledLabel = schedState.formattedDateTime;
+  const scheduledLockClose =
+    isScheduled &&
+    hasGroupMembers &&
+    typeof schedState.targetTime === "number" &&
+    nowMs < schedState.targetTime;
   const targetCart = getTargetAmount(order);
   const acceptedCart = getCurrentCartAmount(order);
   const needed = getRemainingAmount(order);
@@ -330,10 +332,14 @@ export default function OrderCard({
           )}
         </div>
 
-        {!(isScheduled && beforeScheduledWindow) && (
+        {isScheduled && beforeScheduledWindow ? (
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[#475569] text-[11px] font-medium">
+            Requests open at {schedState.formattedRequestsOpenAt}
+          </span>
+        ) : (
           <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-bold tabular-nums inline-flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
-            {formatCountdown(order.expiresAtMs, nowMs)}
+            {formatCountdown(schedState.targetTime || order.expiresAtMs, nowMs)}
           </span>
         )}
       </div>
@@ -696,7 +702,7 @@ export default function OrderCard({
               className="w-full h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed"
             >
               {beforeScheduledWindow
-                ? `Opens 1 hr before (${formatScheduledOpenTime(order.scheduledAt)})`
+                ? `Requests open 1 hr before (${schedState.formattedRequestsOpenAt})`
                 : hasActiveGroup
                 ? "Already in active group"
                 : "Request to join"}

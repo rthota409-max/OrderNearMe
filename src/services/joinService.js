@@ -16,8 +16,7 @@ import { db } from "../firebase";
 import {
   formatPlatformName,
   formatScheduledDateTime,
-  formatScheduledOpenTime,
-  isScheduledBeforeWindow,
+  getScheduledOrderState,
   isScheduledOrder,
 } from "../constants/platforms";
 import { validateJoinInput } from "./orderValidation";
@@ -78,10 +77,8 @@ export async function sendJoinRequest({ user, profile, order, input }) {
   if (order.creatorId === user.uid || order.ownerId === user.uid) {
     throw new Error("You cannot join your own order.");
   }
-  if (isScheduledBeforeWindow(order, Date.now())) {
-    throw new Error(
-      `Join requests open 1 hour before (${formatScheduledOpenTime(order.scheduledAt)}).`
-    );
+  if (getScheduledOrderState(order, Date.now()).isBeforeLastHour) {
+    throw new Error("Requests open 1 hour before the scheduled time.");
   }
 
   const validation = validateJoinInput(input);
@@ -181,12 +178,8 @@ export async function respondToJoinRequest({ req, decision }) {
       const orderSnap = await getDoc(doc(db, "orders", req.orderId));
       if (orderSnap.exists()) {
         const orderData = orderSnap.data();
-        if (isScheduledBeforeWindow(orderData, nowMs)) {
-          throw new Error(
-            `Cannot accept requests until 1 hour before (${formatScheduledOpenTime(
-              orderData.scheduledAt
-            )}).`
-          );
+        if (getScheduledOrderState(orderData, nowMs).isBeforeLastHour) {
+          throw new Error("Requests open 1 hour before the scheduled time.");
         }
         const currentTotal =
           orderData.acceptedCartValue ?? orderData.currentCart ?? orderData.myAmount ?? 0;

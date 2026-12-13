@@ -408,9 +408,16 @@ export default function App() {
 
   const handleSendJoinRequest = async ({ order, input }) => {
     if (hasActiveOrderOrGroup) {
-      throw new Error("You are already in an active order or group.");
+      const msg = "You are already in an active order or group.";
+      showToast(msg);
+      throw new Error(msg);
     }
-    await sendJoinRequest({ user, profile, order, input });
+    try {
+      await sendJoinRequest({ user, profile, order, input });
+    } catch (err) {
+      if (err?.message) showToast(err.message);
+      throw err;
+    }
   };
 
   const seenNotifIdsRef = useRef(new Set());
