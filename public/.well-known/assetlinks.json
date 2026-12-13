@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "in.ordernearme.app",
-        "sha256_cert_fingerprints": ["C8:53:76:72:5D:51:62:47:72:BE:9B:0D:AA:A1:27:EB:53:39:95:EB:16:2C:97:1B:9D:8B:6E:CB:9C:D8:46:29"]
+        "package_name": "app.web.ordernearme",
+        "sha256_cert_fingerprints": ["E6:13:55:1B:28:16:45:83:79:A2:9E:8E:9A:DD:1C:B2:F7:EA:68:B6:72:9D:47:ED:83:D8:09:72:34:17:F9:7E"]
       }
     }]
