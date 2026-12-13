@@ -1,4 +1,17 @@
 import React from "react";
+import {
+  MapPin,
+  Users,
+  MessageSquare,
+  Receipt,
+  Radar,
+  ShieldCheck,
+  Clock,
+  Star,
+  Compass,
+  SlidersHorizontal,
+  ArrowRight,
+} from "lucide-react";
 
 function GoogleLogo() {
   return (
@@ -23,56 +36,345 @@ function GoogleLogo() {
   );
 }
 
+const STEPS = [
+  {
+    num: "01",
+    icon: MapPin,
+    title: "Post or Browse Nearby (150m)",
+    desc: "Post your current cart and target amount for Blinkit, Instamart, or Zepto—or request to join a live order right in your building.",
+  },
+  {
+    num: "02",
+    icon: Users,
+    title: "Review & Form Group",
+    desc: "Hosts see nearby join requests with member ratings and gender badges, set an optional Max Cap, and lock the group once 2+ people join.",
+  },
+  {
+    num: "03",
+    icon: MessageSquare,
+    title: "Coordinate in Live Room",
+    desc: "Chat inside a 30-minute active group room with 1-tap order stages (Ordering → Order Placed → Arrived at Gate) and smart quick replies.",
+  },
+  {
+    num: "04",
+    icon: Receipt,
+    title: "Fair Bot Split & Rate",
+    desc: "OrderNearMe Bot proportionally splits taxes, fees, and coupons by cart %, shares the host's UPI ID, tracks Paid status, and lets members rate the group afterward.",
+  },
+];
+
+const FEATURES = [
+  {
+    icon: Radar,
+    title: "Strict 150m Hyperlocal Radar",
+    desc: "Only connects you with live orders within 150 meters of your GPS location so pickup stays quick and effortless.",
+  },
+  {
+    icon: Receipt,
+    title: "Proportional Bot Bill Split",
+    desc: "Automatically splits total taxes, handling fees, and coupon discounts by each person's exact cart percentage—complete with 1-tap UPI copy and Paid/Pending tracking.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Host Max Cap & Controls",
+    desc: "Hosts can cap the maximum group cart so they never front more cash than planned, and accept or decline requests with real-time alerts.",
+  },
+  {
+    icon: Clock,
+    title: "Live Order Stages & Active Timer",
+    desc: "Follow every order from checkout to gate arrival with a floating Active Order shortcut and automatic 30-minute room lifecycle.",
+  },
+  {
+    icon: Star,
+    title: "Verified Trust & Fair Ratings",
+    desc: "Google-verified profiles, visible star ratings, gender visibility on orders/requests, and mandatory reasons for ratings below 5★ keep groups accountable.",
+  },
+  {
+    icon: Compass,
+    title: "Quick App Explore Directory",
+    desc: "Jump directly into Blinkit, Instamart, or Zepto from inside the app to check live prices and cart totals before joining.",
+  },
+];
+
 export default function LoginView({ onSignIn, loading, error }) {
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col text-[#0F172A]">
-      <header className="px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#1A73E8] shadow-sm flex items-center justify-center text-white font-semibold text-sm tracking-tight">
-            ONM
+    <div className="relative min-h-screen flex flex-col overflow-x-hidden bg-gradient-to-br from-[#F1F5FB] via-[#F8FBFF] to-[#E6F0FE] text-[#0F172A]">
+      {/* Subtle Ambient Light-Blue Glow Blobs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-[#1A73E8]/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-1/3 -right-28 w-[380px] h-[380px] rounded-full bg-sky-400/10 blur-3xl"
+      />
+
+      {/* Sticky Top Navigation Bar */}
+      <header className="sticky top-0 z-30 bg-white/75 backdrop-blur-lg border-b border-slate-200/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-[#1A73E8] shadow-sm flex items-center justify-center text-white font-semibold text-xs tracking-tight">
+              ONM
+            </div>
+            <span className="text-[19px] font-semibold tracking-tight text-[#0F172A]">
+              OrderNearMe
+            </span>
           </div>
-          <span className="text-[19px] font-semibold tracking-tight text-[#0F172A]">
-            OrderNearMe
-          </span>
+
+          <div className="flex items-center gap-6">
+            <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-[#475569]">
+              <button
+                type="button"
+                onClick={() => scrollToSection("how-it-works")}
+                className="hover:text-[#1A73E8] transition-colors"
+              >
+                How it works
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("features")}
+                className="hover:text-[#1A73E8] transition-colors"
+              >
+                Features
+              </button>
+            </nav>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection("signin-card")}
+              className="h-9 px-4 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium shadow-sm transition-all"
+            >
+              Sign in
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[420px] rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-8 sm:p-10">
-          <div className="flex flex-col items-center text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center font-semibold text-base mb-5">
-              ONM
+      <main className="relative z-10 flex-1">
+        {/* Hero Section (2-Column Split on Desktop) */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-16 sm:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Value Proposition */}
+            <div className="lg:col-span-7 space-y-6 animate-m3-fade-in">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E8F0FE] border border-blue-200/70 text-[#1967D2] text-xs font-semibold">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#16A34A]" />
+                </span>
+                <span>Hyperlocal Group Ordering · Within 150m</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] leading-[1.12]">
+                Hit Free Delivery Faster with People Nearby.
+              </h1>
+
+              <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-2xl">
+                Coordinate live Blinkit, Instamart, and Zepto orders with hostelmates and neighbors within 150 meters—unlock free delivery thresholds, split taxes and coupons fairly, and never overpay alone.
+              </p>
+
+              {/* Supported Platform Pills */}
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-amber-200/80 shadow-sm text-xs font-semibold text-[#0F172A]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+                  Blinkit
+                </span>
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-orange-200/80 shadow-sm text-xs font-semibold text-[#0F172A]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C]" />
+                  Swiggy Instamart
+                </span>
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-purple-200/80 shadow-sm text-xs font-semibold text-[#0F172A]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#7C3AED]" />
+                  Zepto
+                </span>
+              </div>
+
+              {/* Trust Metrics */}
+              <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm font-medium text-[#475569]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Radar className="w-4 h-4 text-[#1A73E8]" />
+                  150m GPS-Only Matching
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4 text-[#1A73E8]" />
+                  Fair Bot Bill Split
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#1A73E8]" />
+                  Verified Ratings
+                </span>
+              </div>
             </div>
 
-            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#0F172A]">
-              Sign in to OrderNearMe
-            </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
-              Use your Google Account to get started. One account keeps your profile verified and unique.
-            </p>
+            {/* Right Column: Upgraded Google Sign-In Card */}
+            <div className="lg:col-span-5" id="signin-card">
+              <div className="rounded-3xl border border-slate-200/80 bg-white/85 backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.06)] p-7 sm:p-9 animate-m3-fade-in">
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center font-semibold text-base mb-5">
+                    ONM
+                  </div>
 
-            {error && (
-              <div className="mt-5 w-full rounded-xl bg-[#FEE2E2] px-4 py-3 text-left text-xs text-[#DC2626]">
-                {error}
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+                    Sign in to OrderNearMe
+                  </h2>
+                  <p className="mt-2 text-sm text-[#475569] leading-relaxed">
+                    Use your Google Account to keep every profile verified and unique.
+                  </p>
+
+                  {error && (
+                    <div className="mt-5 w-full rounded-xl bg-[#FEE2E2] px-4 py-3 text-left text-xs text-[#DC2626]">
+                      {error}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={onSignIn}
+                    disabled={loading}
+                    className="mt-7 w-full h-12 rounded-full border border-slate-200 bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-medium text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                  >
+                    {loading ? (
+                      <span className="w-4 h-4 rounded-full border-2 border-[#1A73E8] border-t-transparent animate-spin" />
+                    ) : (
+                      <GoogleLogo />
+                    )}
+                    <span>{loading ? "Signing in..." : "Continue with Google"}</span>
+                  </button>
+
+                  <p className="mt-5 inline-flex items-start gap-1.5 text-xs text-[#64748B] leading-relaxed text-left">
+                    <ShieldCheck className="w-4 h-4 text-[#1A73E8] shrink-0 mt-0.5" />
+                    <span>
+                      Location access is requested next solely to match orders within 150m.
+                    </span>
+                  </p>
+                </div>
               </div>
-            )}
+            </div>
+          </div>
+        </section>
+
+        {/* How OrderNearMe Works (4-Step Flow) */}
+        <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+              How It Works
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-[#475569]">
+              From cart to hostel gate in four simple steps.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {STEPS.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div
+                  key={step.num}
+                  className="rounded-3xl border border-slate-200/80 bg-white/85 backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.06)] hover:-translate-y-0.5 transition-all p-6 flex flex-col gap-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-bold tabular-nums">
+                      {step.num}
+                    </span>
+                    <div className="w-9 h-9 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-[#1A73E8] flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-[#0F172A]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">
+                      {step.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Key Features (6-Card Bento Grid) */}
+        <section id="features" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+              Built for Hostel &amp; Apartment Group Orders
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {FEATURES.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div
+                  key={feat.title}
+                  className="rounded-3xl border border-slate-200/80 bg-white/85 backdrop-blur-xl shadow-[0_12px_36px_rgba(15,23,42,0.06)] hover:-translate-y-0.5 transition-all p-6 space-y-3"
+                >
+                  <div className="w-10 h-10 rounded-2xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-[#0F172A]">
+                    {feat.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    {feat.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Bottom CTA Banner */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-16">
+          <div className="rounded-3xl border border-blue-200/80 bg-gradient-to-r from-[#E8F0FE] via-[#F0F6FF] to-[#E8F0FE] p-8 sm:p-10 shadow-[0_12px_36px_rgba(26,115,232,0.08)] flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="text-center md:text-left">
+              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+                Ready to split your next order?
+              </h2>
+              <p className="mt-1.5 text-sm text-[#475569]">
+                Sign in in seconds and see live carts within 150m.
+              </p>
+            </div>
 
             <button
               type="button"
               onClick={onSignIn}
               disabled={loading}
-              className="mt-7 w-full h-12 rounded-full border border-slate-200 bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-medium text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow transition-all disabled:opacity-60 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              className="h-12 px-6 rounded-full bg-white hover:bg-[#F8FAFC] border border-slate-200 text-[#0F172A] text-sm font-medium shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all inline-flex items-center gap-3 shrink-0 disabled:opacity-60"
             >
-              <GoogleLogo />
+              {loading ? (
+                <span className="w-4 h-4 rounded-full border-2 border-[#1A73E8] border-t-transparent animate-spin" />
+              ) : (
+                <GoogleLogo />
+              )}
               <span>{loading ? "Signing in..." : "Continue with Google"}</span>
+              <ArrowRight className="w-4 h-4 text-[#1A73E8]" />
             </button>
-
-            <p className="mt-6 text-xs text-[#94A3B8] leading-relaxed">
-              Location access is requested next to match you with nearby orders.
-            </p>
           </div>
-        </div>
+        </section>
       </main>
+
+      {/* Minimal Footer */}
+      <footer className="relative z-10 border-t border-slate-200/70 bg-white/60 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-[#1A73E8] text-white font-semibold text-[10px] flex items-center justify-center">
+              ONM
+            </span>
+            <span className="font-semibold text-[#0F172A]">OrderNearMe</span>
+          </div>
+          <p>Order together. Save together. Hyperlocal group ordering.</p>
+        </div>
+      </footer>
     </div>
   );
 }
