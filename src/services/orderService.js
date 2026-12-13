@@ -44,9 +44,19 @@ export async function createOrder({ user, profile, coords, input }) {
     throw new Error(validation.error);
   }
 
-  const { platform, myAmount, targetCart, deliveryFee, note } = validation.normalized;
+  const {
+    orderType,
+    scheduledTime,
+    platform,
+    myAmount,
+    targetCart,
+    maxCap,
+    waitMinutes,
+    deliveryFee,
+    note,
+  } = validation.normalized;
   const nowMs = Date.now();
-  const expiresAtMs = nowMs + ORDER_EXPIRY_MS;
+  const expiresAtMs = nowMs + waitMinutes * 60 * 1000;
 
   const orderRef = doc(collection(db, "orders"));
   const groupRef = doc(collection(db, "groups"));
@@ -56,16 +66,20 @@ export async function createOrder({ user, profile, coords, input }) {
     ownerId: user.uid,
     creatorName: profile?.name || user.displayName || "User",
     creatorAddress: profile?.address || "",
+    orderType,
+    scheduledTime,
     platform,
     myAmount,
     currentCart: myAmount,
     acceptedCartValue: myAmount,
     targetCart,
+    maxCap,
+    waitMinutes,
     deliveryFee,
     note,
     lat: coords.lat,
     lng: coords.lng,
-    status: "open",
+    status: orderType === "scheduled" ? "scheduled" : "open",
     extensionCount: 0,
     memberCount: 1,
     participantCount: 1,
@@ -82,9 +96,12 @@ export async function createOrder({ user, profile, coords, input }) {
     creatorId: user.uid,
     ownerId: user.uid,
     creatorName: profile?.name || user.displayName || "User",
+    orderType,
+    scheduledTime,
     platform,
     deliveryFee,
     targetCart,
+    maxCap,
     currentCart: myAmount,
     status: "active",
     memberIds: [user.uid],

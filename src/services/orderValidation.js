@@ -1,6 +1,27 @@
-import { MIN_CONTRIBUTION, PLATFORM_IDS } from "../constants/platforms.js";
+import {
+  MIN_CONTRIBUTION,
+  ORDER_TYPES,
+  PLATFORM_IDS,
+  WAIT_DURATIONS,
+} from "../constants/platforms.js";
 
-export function validateOrderInput({ platform, myAmount, targetCart, deliveryFee, note }) {
+export function validateOrderInput({
+  orderType = "immediate",
+  scheduledTime = "",
+  platform,
+  myAmount,
+  targetCart,
+  maxCap = "",
+  waitMinutes = 15,
+  deliveryFee = 0,
+  note = "",
+}) {
+  const normalizedType = ORDER_TYPES.includes(orderType) ? orderType : "immediate";
+
+  if (normalizedType === "scheduled" && !(scheduledTime || "").trim()) {
+    return { valid: false, error: "Please select a scheduled time." };
+  }
+
   if (!PLATFORM_IDS.includes(platform)) {
     return { valid: false, error: "Please select Blinkit, Instamart, or Zepto." };
   }
@@ -9,7 +30,7 @@ export function validateOrderInput({ platform, myAmount, targetCart, deliveryFee
   if (!Number.isFinite(parsedMyAmount) || parsedMyAmount < MIN_CONTRIBUTION) {
     return {
       valid: false,
-      error: `Your cart amount must be at least ₹${MIN_CONTRIBUTION}.`,
+      error: `My Cart must be at least ₹${MIN_CONTRIBUTION}.`,
     };
   }
 
@@ -17,9 +38,24 @@ export function validateOrderInput({ platform, myAmount, targetCart, deliveryFee
   if (!Number.isFinite(parsedTargetCart) || parsedTargetCart < parsedMyAmount) {
     return {
       valid: false,
-      error: "Target cart must be at least your own cart amount.",
+      error: "Target must be at least your My Cart amount.",
     };
   }
+
+  let parsedMaxCap = null;
+  if (maxCap !== "" && maxCap !== null && maxCap !== undefined) {
+    const capNum = Number(maxCap);
+    if (!Number.isFinite(capNum) || capNum < parsedTargetCart) {
+      return {
+        valid: false,
+        error: "Max Cap must be greater than or equal to Target.",
+      };
+    }
+    parsedMaxCap = Math.round(capNum);
+  }
+
+  const parsedWait = Number(waitMinutes);
+  const normalizedWait = WAIT_DURATIONS.includes(parsedWait) ? parsedWait : 15;
 
   const parsedDeliveryFee = Number(deliveryFee || 0);
   if (!Number.isFinite(parsedDeliveryFee) || parsedDeliveryFee < 0 || parsedDeliveryFee > 500) {
@@ -30,9 +66,13 @@ export function validateOrderInput({ platform, myAmount, targetCart, deliveryFee
     valid: true,
     error: null,
     normalized: {
+      orderType: normalizedType,
+      scheduledTime: normalizedType === "scheduled" ? scheduledTime.trim() : "",
       platform,
       myAmount: Math.round(parsedMyAmount),
       targetCart: Math.round(parsedTargetCart),
+      maxCap: parsedMaxCap,
+      waitMinutes: normalizedWait,
       deliveryFee: Math.round(parsedDeliveryFee),
       note: (note || "").trim().slice(0, 140),
     },

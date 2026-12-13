@@ -74,17 +74,24 @@ test("validateOrderInput rejects unsupported platforms and low amounts", () => {
   assert.equal(lowAmount.valid, false);
 
   const valid = validateOrderInput({
+    orderType: "immediate",
     platform: "blinkit",
     myAmount: "120",
     targetCart: "199",
+    maxCap: "300",
+    waitMinutes: 15,
     deliveryFee: "25",
     note: "  Gate 2  ",
   });
   assert.equal(valid.valid, true);
   assert.deepEqual(valid.normalized, {
+    orderType: "immediate",
+    scheduledTime: "",
     platform: "blinkit",
     myAmount: 120,
     targetCart: 199,
+    maxCap: 300,
+    waitMinutes: 15,
     deliveryFee: 25,
     note: "Gate 2",
   });

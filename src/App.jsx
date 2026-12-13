@@ -421,12 +421,12 @@ export default function App() {
         {/* CREATE TAB */}
         {activeTab === "create" && (
           <CreateOrderView
-            profile={profile}
             locationState={locationState}
             onRequestLocation={requestLocation}
             hasActiveGroup={Boolean(activeGroup)}
             onCreateOrder={handleCreateOrder}
             onGoToGroup={() => setActiveTab("rooms")}
+            onClose={() => setActiveTab("request")}
           />
         )}
 
