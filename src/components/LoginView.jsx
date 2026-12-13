@@ -14,7 +14,11 @@ import {
   ArrowDown,
   ChevronDown,
   X,
+  Shield,
+  Eye,
+  EyeOff,
 } from "lucide-react";
+import { verifyAdminCredentials } from "../services/adminService";
 
 function GoogleLogo() {
   return (
@@ -118,9 +122,25 @@ const FAQS = [
   },
 ];
 
-export default function LoginView({ onSignIn, loading, error }) {
+export default function LoginView({ onSignIn, loading, error, onAdminLogin }) {
   const [openFaq, setOpenFaq] = useState(0);
   const [legalModal, setLegalModal] = useState(null); // null | "privacy" | "terms"
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminUser, setAdminUser] = useState("");
+  const [adminPass, setAdminPass] = useState("");
+  const [showAdminPass, setShowAdminPass] = useState(false);
+  const [adminError, setAdminError] = useState("");
+
+  const handleAdminSubmit = (e) => {
+    e.preventDefault();
+    setAdminError("");
+    if (verifyAdminCredentials(adminUser, adminPass)) {
+      setShowAdminModal(false);
+      onAdminLogin?.();
+    } else {
+      setAdminError("Invalid admin username or password.");
+    }
+  };
 
   const scrollToSection = (id) => {
     const el = document.getElementById(id);
@@ -487,6 +507,101 @@ export default function LoginView({ onSignIn, loading, error }) {
           </p>
         </div>
       </footer>
+
+      {/* Subtle Bottom-Left Admin Trigger */}
+      <button
+        type="button"
+        onClick={() => {
+          setAdminError("");
+          setAdminUser("");
+          setAdminPass("");
+          setShowAdminModal(true);
+        }}
+        className="fixed bottom-4 left-4 z-40 h-8 px-3 rounded-full border border-slate-200/80 bg-white/80 backdrop-blur-md text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] hover:bg-white shadow-sm inline-flex items-center gap-1.5 transition-colors"
+      >
+        <Shield className="w-3.5 h-3.5" />
+        <span>Admin</span>
+      </button>
+
+      {/* Admin Login Modal */}
+      {showAdminModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[400px] rounded-3xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <h3 className="text-base font-bold text-[#0F172A]">Admin Sign In</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAdminModal(false)}
+                className="p-1.5 rounded-full text-[#475569] hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAdminSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adminUser}
+                  onChange={(e) => setAdminUser(e.target.value)}
+                  placeholder="Enter admin username"
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAdminPass ? "text" : "password"}
+                    required
+                    value={adminPass}
+                    onChange={(e) => setAdminPass(e.target.value)}
+                    placeholder="Enter admin password"
+                    className="w-full h-10 pl-3.5 pr-10 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPass((p) => !p)}
+                    aria-label={showAdminPass ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0F172A]"
+                  >
+                    {showAdminPass ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {adminError && (
+                <p className="text-xs font-medium text-[#DC2626] bg-[#FEE2E2] rounded-xl px-3 py-2">
+                  {adminError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-sm transition-colors"
+              >
+                Sign In as Admin
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Privacy Policy / Terms of Service Modal */}
       {legalModal && (

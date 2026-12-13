@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { GENDER_OPTIONS, validateProfileInput } from "./profileValidation";
 
@@ -71,6 +71,8 @@ export async function fetchUserProfile(uid) {
     upiId: data.upiId || "",
     notificationsEnabled: data.notificationsEnabled !== false,
     nearbyAlertsEnabled: data.nearbyAlertsEnabled !== false,
+    isBlocked: Boolean(data.isBlocked),
+    blockedReason: data.blockedReason || "",
     profileCompleted: Boolean(data.profileCompleted),
   };
 
@@ -78,6 +80,42 @@ export async function fetchUserProfile(uid) {
     setCachedProfile(uid, profile);
   }
   return profile;
+}
+
+export function subscribeUserProfile(uid, callback) {
+  if (!uid) return () => {};
+  return onSnapshot(
+    doc(db, "users", uid),
+    (snap) => {
+      if (!snap.exists()) {
+        callback(null);
+        return;
+      }
+      const data = snap.data();
+      const profile = {
+        uid,
+        email: data.email || "",
+        photoURL: data.photoURL || "",
+        name: data.name || "",
+        age: data.age ?? "",
+        gender: data.gender || "",
+        address: data.address || "",
+        upiId: data.upiId || "",
+        notificationsEnabled: data.notificationsEnabled !== false,
+        nearbyAlertsEnabled: data.nearbyAlertsEnabled !== false,
+        isBlocked: Boolean(data.isBlocked),
+        blockedReason: data.blockedReason || "",
+        profileCompleted: Boolean(data.profileCompleted),
+      };
+      if (profile.profileCompleted) {
+        setCachedProfile(uid, profile);
+      }
+      callback(profile);
+    },
+    () => {
+      // Ignore transient listener errors
+    }
+  );
 }
 
 /**

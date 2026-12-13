@@ -13,7 +13,9 @@ import {
   fetchUserProfile,
   getCachedProfile,
   saveUserProfile,
+  subscribeUserProfile,
 } from "./services/userService";
+import { getAdminSession, setAdminSession } from "./services/adminService";
 import {
   cancelOrderWithNotifications,
   cancelOrOrderAlone,
@@ -67,6 +69,8 @@ import OnboardingView from "./components/OnboardingView";
 import ProfileMenu from "./components/ProfileMenu";
 import NotificationsMenu from "./components/NotificationsMenu";
 import NotificationPermissionModal from "./components/NotificationPermissionModal";
+import AdminDashboard from "./components/AdminDashboard";
+import BlockedAccountView from "./components/BlockedAccountView";
 import NearbyOrdersView from "./components/NearbyOrdersView";
 import ExploreAppsView from "./components/ExploreAppsView";
 import CreateOrderView from "./components/CreateOrderView";
@@ -88,6 +92,7 @@ export default function App() {
   const [showRoomChat, setShowRoomChat] = useState(true);
   const [manualRatingGroup, setManualRatingGroup] = useState(null);
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
+  const [adminMode, setAdminMode] = useState(() => getAdminSession());
   const [nowMs, setNowMs] = useState(() => Date.now());
   const sessionStartMsRef = useRef(Date.now());
 
@@ -228,6 +233,16 @@ export default function App() {
       requestLocation();
     }
   }, [user, profile?.profileCompleted, locationState.status, requestLocation]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    const unsubProfile = subscribeUserProfile(user.uid, (liveProfile) => {
+      if (liveProfile) {
+        setProfile(liveProfile);
+      }
+    });
+    return () => unsubProfile();
+  }, [user?.uid]);
 
   useEffect(() => {
     if (!user?.uid || !profile?.profileCompleted) {
@@ -392,6 +407,9 @@ export default function App() {
   };
 
   const handleCreateOrder = async (input) => {
+    if (profile?.isBlocked) {
+      throw new Error("Your account is suspended.");
+    }
     if (hasActiveOrderOrGroup || hasPendingRequests) {
       throw new Error(
         "Withdraw your pending requests or close your active order before creating a new one."
@@ -407,6 +425,11 @@ export default function App() {
   };
 
   const handleSendJoinRequest = async ({ order, input }) => {
+    if (profile?.isBlocked) {
+      const msg = "Your account is suspended.";
+      showToast(msg);
+      throw new Error(msg);
+    }
     if (hasActiveOrderOrGroup) {
       const msg = "You are already in an active order or group.";
       showToast(msg);
@@ -698,6 +721,18 @@ export default function App() {
     setManualRatingGroup(null);
   };
 
+  if (adminMode) {
+    return (
+      <AdminDashboard
+        firebaseUser={user}
+        onLogOut={() => {
+          setAdminSession(false);
+          setAdminMode(false);
+        }}
+      />
+    );
+  }
+
   if (!authReady || profileLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-[#475569]">
@@ -715,6 +750,19 @@ export default function App() {
         onSignIn={handleGoogleSignIn}
         loading={authLoading}
         error={error}
+        onAdminLogin={() => {
+          setAdminSession(true);
+          setAdminMode(true);
+        }}
+      />
+    );
+  }
+
+  if (profile?.isBlocked) {
+    return (
+      <BlockedAccountView
+        blockedReason={profile.blockedReason}
+        onSignOut={handleSignOut}
       />
     );
   }
