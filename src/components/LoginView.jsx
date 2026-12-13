@@ -40,59 +40,59 @@ const STEPS = [
   {
     num: "01",
     icon: MapPin,
-    title: "Post or Browse Nearby (150m)",
-    desc: "Post your current cart and target amount for Blinkit, Instamart, or Zepto—or request to join a live order right in your building.",
+    title: "Post or Spot Live Carts",
+    desc: "See only active Blinkit, Instamart, or Zepto carts within 150m with live countdown timers—no scrolling through dead chat messages.",
   },
   {
     num: "02",
     icon: Users,
-    title: "Review & Form Group",
-    desc: "Hosts see nearby join requests with member ratings and gender badges, set an optional Max Cap, and lock the group once 2+ people join.",
+    title: "Accept & Lock the Group",
+    desc: "Hosts review nearby join requests with member ratings and gender badges, set an optional Max Cap, and form the group once 2+ people join.",
   },
   {
     num: "03",
     icon: MessageSquare,
-    title: "Coordinate in Live Room",
-    desc: "Chat inside a 30-minute active group room with 1-tap order stages (Ordering → Order Placed → Arrived at Gate) and smart quick replies.",
+    title: "Coordinate in a Temporary Room",
+    desc: "Share your items in a focused 30-minute group chat. The host places the combined order on the delivery app and taps quick status updates (Ordering, Order Placed, Arrived at Gate).",
   },
   {
     num: "04",
     icon: Receipt,
-    title: "Fair Bot Split & Rate",
-    desc: "OrderNearMe Bot proportionally splits taxes, fees, and coupons by cart %, shares the host's UPI ID, tracks Paid status, and lets members rate the group afterward.",
+    title: "Split the Bill & Rate",
+    desc: "The host enters final taxes, fees, and coupon discounts once—OrderNearMe Bot splits each person's share by cart %, shares UPI details, tracks Paid status, and lets members rate the experience.",
   },
 ];
 
 const FEATURES = [
   {
+    icon: Clock,
+    title: "Only Active Orders, Zero Noise",
+    desc: "Every posted cart has a live countdown timer and progress bar, so you instantly see who is ordering right now and how much more is needed for free delivery.",
+  },
+  {
     icon: Radar,
-    title: "Strict 150m Hyperlocal Radar",
-    desc: "Only connects you with live orders within 150 meters of your GPS location so pickup stays quick and effortless.",
+    title: "Hyperlocal 150m Matching",
+    desc: "Connects you only with people in your hostel, PG, or apartment block—keeping coordination fast and handoffs right at your gate.",
   },
   {
     icon: Receipt,
     title: "Proportional Bot Bill Split",
-    desc: "Automatically splits total taxes, handling fees, and coupon discounts by each person's exact cart percentage—complete with 1-tap UPI copy and Paid/Pending tracking.",
+    desc: "Stop arguing over handling fees, GST, or coupon math. Enter the final fees and discount once, and the bot calculates everyone's exact share by cart percentage with 1-tap UPI copy.",
   },
   {
     icon: SlidersHorizontal,
-    title: "Host Max Cap & Controls",
-    desc: "Hosts can cap the maximum group cart so they never front more cash than planned, and accept or decline requests with real-time alerts.",
+    title: "Host Controls & Max Cap",
+    desc: "Hosts stay in full control—set a Max Cap so you never pay more upfront than you're comfortable with, and accept only the join requests you want.",
   },
   {
-    icon: Clock,
-    title: "Live Order Stages & Active Timer",
-    desc: "Follow every order from checkout to gate arrival with a floating Active Order shortcut and automatic 30-minute room lifecycle.",
+    icon: Compass,
+    title: "Focused 30-Minute Rooms",
+    desc: "Each group gets a clean, temporary chat room with 1-tap host updates and smart quick replies, then closes cleanly so your phone never fills up with dead groups.",
   },
   {
     icon: Star,
     title: "Verified Trust & Fair Ratings",
-    desc: "Google-verified profiles, visible star ratings, gender visibility on orders/requests, and mandatory reasons for ratings below 5★ keep groups accountable.",
-  },
-  {
-    icon: Compass,
-    title: "Quick App Explore Directory",
-    desc: "Jump directly into Blinkit, Instamart, or Zepto from inside the app to check live prices and cart totals before joining.",
+    desc: "Google-verified profiles, visible star ratings, gender visibility on orders and requests, and required reasons for ratings under 5★ keep every group reliable.",
   },
 ];
 
@@ -168,19 +168,22 @@ export default function LoginView({ onSignIn, loading, error }) {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#16A34A]" />
                 </span>
-                <span>Hyperlocal Group Ordering · Within 150m</span>
+                <span>Built for Hostels, PGs &amp; Apartments · Within 150m</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] leading-[1.12]">
-                Hit Free Delivery Faster with People Nearby.
+                Find People Ordering Nearby. Save Together.
               </h1>
 
               <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-2xl">
-                Coordinate live Blinkit, Instamart, and Zepto orders with hostelmates and neighbors within 150 meters—unlock free delivery thresholds, split taxes and coupons fairly, and never overpay alone.
+                Skip the messy WhatsApp groups where you never know which carts are still active. Discover people within 150 meters ordering from Blinkit, Instamart, or Zepto right now—combine carts to unlock free delivery, lower per-person fees, and split every rupee fairly.
               </p>
 
               {/* Supported Platform Pills */}
               <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="text-xs font-semibold text-[#475569]">
+                  Coordinate carts for:
+                </span>
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-amber-200/80 shadow-sm text-xs font-semibold text-[#0F172A]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
                   Blinkit
@@ -199,7 +202,7 @@ export default function LoginView({ onSignIn, loading, error }) {
               <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm font-medium text-[#475569]">
                 <span className="inline-flex items-center gap-1.5">
                   <Radar className="w-4 h-4 text-[#1A73E8]" />
-                  150m GPS-Only Matching
+                  Live 150m Carts Only
                 </span>
                 <span className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1.5">
@@ -209,7 +212,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                 <span className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#1A73E8]" />
-                  Verified Ratings
+                  No WhatsApp Clutter
                 </span>
               </div>
             </div>
@@ -226,7 +229,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                     Sign in to OrderNearMe
                   </h2>
                   <p className="mt-2 text-sm text-[#475569] leading-relaxed">
-                    Use your Google Account to keep every profile verified and unique.
+                    Sign in with Google to keep every member verified and accountable.
                   </p>
 
                   {error && (
@@ -252,7 +255,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                   <p className="mt-5 inline-flex items-start gap-1.5 text-xs text-[#64748B] leading-relaxed text-left">
                     <ShieldCheck className="w-4 h-4 text-[#1A73E8] shrink-0 mt-0.5" />
                     <span>
-                      Location access is requested next solely to match orders within 150m.
+                      Location is used solely to match you with active orders within 150m.
                     </span>
                   </p>
                 </div>
@@ -268,7 +271,7 @@ export default function LoginView({ onSignIn, loading, error }) {
               How It Works
             </h2>
             <p className="mt-2 text-sm sm:text-base text-[#475569]">
-              From cart to hostel gate in four simple steps.
+              A clean, dedicated way to pool quick-commerce carts with people right around you.
             </p>
           </div>
 
@@ -306,8 +309,11 @@ export default function LoginView({ onSignIn, loading, error }) {
         <section id="features" className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
-              Built for Hostel &amp; Apartment Group Orders
+              Why OrderNearMe Beats WhatsApp Groups
             </h2>
+            <p className="mt-2 text-sm sm:text-base text-[#475569]">
+              Purpose-built for hostels, PGs, and apartments where people order from the same apps every day.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -338,10 +344,10 @@ export default function LoginView({ onSignIn, loading, error }) {
           <div className="rounded-3xl border border-blue-200/80 bg-gradient-to-r from-[#E8F0FE] via-[#F0F6FF] to-[#E8F0FE] p-8 sm:p-10 shadow-[0_12px_36px_rgba(26,115,232,0.08)] flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="text-center md:text-left">
               <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-                Ready to split your next order?
+                Need a few more rupees for free delivery?
               </h2>
               <p className="mt-1.5 text-sm text-[#475569]">
-                Sign in in seconds and see live carts within 150m.
+                Check who&apos;s ordering within 150m right now—or start a live cart in seconds.
               </p>
             </div>
 
@@ -372,7 +378,7 @@ export default function LoginView({ onSignIn, loading, error }) {
             </span>
             <span className="font-semibold text-[#0F172A]">OrderNearMe</span>
           </div>
-          <p>Order together. Save together. Hyperlocal group ordering.</p>
+          <p>OrderNearMe — Real-time group ordering coordination for hostels, PGs, and apartments.</p>
         </div>
       </footer>
     </div>
