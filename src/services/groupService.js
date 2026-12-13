@@ -73,3 +73,24 @@ export async function sendGroupMessage({ groupId, user, profile, text }) {
     createdAt: serverTimestamp(),
   });
 }
+
+export async function sendSystemGroupMessage({
+  groupId,
+  text,
+  type = "bill_split",
+  billData = null,
+}) {
+  const trimmed = (text || "").trim();
+  if (!groupId || !trimmed) return;
+
+  const msgRef = doc(collection(db, "groups", groupId, "messages"));
+  await setDoc(msgRef, {
+    senderId: "system",
+    senderName: "OrderNearMe Bot",
+    type,
+    billData,
+    text: trimmed,
+    createdAtMs: Date.now(),
+    createdAt: serverTimestamp(),
+  });
+}

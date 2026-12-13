@@ -110,6 +110,23 @@ export default function HistoryView({ user, groups }) {
                 </p>
               ) : (
                 messages.map((msg) => {
+                  if (msg.senderId === "system") {
+                    return (
+                      <div
+                        key={msg.id}
+                        className="rounded-2xl border border-[#d2e3fc] dark:border-[#1a73e8]/40 bg-[#e8f0fe]/60 dark:bg-[#131314] p-3 text-xs space-y-1"
+                      >
+                        <p className="font-semibold text-[#1a73e8] dark:text-[#8ab4f8]">
+                          {msg.billData?.isUpdated
+                            ? "Updated Bill Split"
+                            : msg.senderName || "OrderNearMe Bot"}
+                        </p>
+                        <p className="whitespace-pre-line text-[#1f1f1f] dark:text-[#e3e3e3]">
+                          {msg.text}
+                        </p>
+                      </div>
+                    );
+                  }
                   const mine = msg.senderId === user.uid;
                   return (
                     <div
