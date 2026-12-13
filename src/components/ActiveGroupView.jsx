@@ -486,12 +486,14 @@ export default function ActiveGroupView({
             messages.map((msg) => {
               // Structured Bill Split Receipt Card
               if (msg.senderId === "system" && msg.type === "bill_split" && msg.billData) {
-                const liveSplit =
-                  activeGroup.billSplit?.splitId === msg.billData.splitId
-                    ? activeGroup.billSplit
-                    : msg.billData;
-                const isLatestSplit =
-                  activeGroup.billSplit?.splitId === msg.billData.splitId;
+                const hasMatchingLiveSplit =
+                  Boolean(activeGroup.billSplit) &&
+                  Boolean(msg.billData?.splitId) &&
+                  activeGroup.billSplit.splitId === msg.billData.splitId;
+                const liveSplit = hasMatchingLiveSplit
+                  ? activeGroup.billSplit
+                  : msg.billData;
+                const isLatestSplit = hasMatchingLiveSplit;
 
                 return (
                   <div
