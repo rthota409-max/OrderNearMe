@@ -13,7 +13,6 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { ACTIVE_GROUP_DURATION_MS } from "../constants/platforms";
 import { validateJoinInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
 
@@ -162,12 +161,7 @@ export async function respondToJoinRequest({ req, decision }) {
       const groupRef = doc(db, "groups", req.groupId);
       const groupSnap = await getDoc(groupRef);
       const existingData = groupSnap.exists() ? groupSnap.data() : null;
-
-      const startedAt =
-        typeof existingData?.activeGroupStartedAt === "number"
-          ? existingData.activeGroupStartedAt
-          : nowMs;
-      const expiresAt = startedAt + ACTIVE_GROUP_DURATION_MS;
+      const hasFormedGroup = typeof existingData?.activeGroupExpiresAt === "number";
 
       const memberEntry = {
         uid: req.requesterId,
@@ -178,15 +172,16 @@ export async function respondToJoinRequest({ req, decision }) {
       };
 
       if (groupSnap.exists()) {
-        await updateDoc(groupRef, {
+        const updatePayload = {
           status: "active",
-          activeGroupStartedAt: startedAt,
-          activeGroupExpiresAt: expiresAt,
-          expiresAtMs: expiresAt,
           memberIds: arrayUnion(req.requesterId),
           members: arrayUnion(memberEntry),
           currentCart: increment(req.contributionAmount || 0),
-        });
+        };
+        if (!hasFormedGroup) {
+          updatePayload.activeGroupExpiresAt = null;
+        }
+        await updateDoc(groupRef, updatePayload);
       } else {
         await setDoc(groupRef, {
           orderId: req.orderId || "",
@@ -194,9 +189,7 @@ export async function respondToJoinRequest({ req, decision }) {
           ownerId: req.ownerId || req.creatorId,
           platform: req.platform || "",
           status: "active",
-          activeGroupStartedAt: startedAt,
-          activeGroupExpiresAt: expiresAt,
-          expiresAtMs: expiresAt,
+          activeGroupExpiresAt: null,
           memberIds: [req.ownerId || req.creatorId, req.requesterId],
           members: [memberEntry],
           currentCart: req.contributionAmount || 0,

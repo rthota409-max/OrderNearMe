@@ -72,10 +72,10 @@ export default function ActiveGroupView({
   const isCreator =
     activeGroup.creatorId === user.uid || activeGroup.ownerId === user.uid;
   const stillActive = isGroupActive(activeGroup, nowMs);
-  const groupExpiry =
-    typeof activeGroup.activeGroupExpiresAt === "number"
-      ? activeGroup.activeGroupExpiresAt
-      : activeGroup.expiresAtMs || 0;
+  const hasFormedExpiry = typeof activeGroup.activeGroupExpiresAt === "number";
+  const groupExpiry = hasFormedExpiry
+    ? activeGroup.activeGroupExpiresAt
+    : activeGroup.expiresAtMs || 0;
   const minsLeft = Math.max(0, Math.ceil((groupExpiry - nowMs) / 60000));
   const platformMeta = PLATFORMS.find((p) => p.id === activeGroup.platform);
   const members = Array.isArray(activeGroup.members) ? activeGroup.members : [];
@@ -142,7 +142,11 @@ export default function ActiveGroupView({
               </span>
               <span className="text-xs text-[#5f6368] dark:text-[#9aa0a6] inline-flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                {stillActive ? `${minsLeft}m remaining` : "Expired"}
+                {!stillActive
+                  ? "Expired"
+                  : hasFormedExpiry
+                  ? `${minsLeft}m remaining`
+                  : "Open for joiners"}
               </span>
               <span className="text-xs text-[#5f6368] dark:text-[#9aa0a6] inline-flex items-center gap-1">
                 <Users className="w-3.5 h-3.5" />

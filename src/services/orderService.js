@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import {
+  ACTIVE_GROUP_DURATION_MS,
   canFormGroup,
   EXTENSION_MS,
   MAX_EXTENSIONS,
@@ -175,16 +176,24 @@ export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
     return { formedGroup: false };
   }
 
+  const groupFormedAt = Date.now();
+  const activeGroupExpiresAt = groupFormedAt + ACTIVE_GROUP_DURATION_MS;
+
   if (orderId) {
     await updateDoc(doc(db, "orders", orderId), {
       status: "matched",
-      lockedAtMs: nowMs,
+      lockedAtMs: groupFormedAt,
+      groupFormedAt,
+      activeGroupExpiresAt,
     });
   }
   if (groupId) {
     await updateDoc(doc(db, "groups", groupId), {
       status: "active",
-      lockedAtMs: nowMs,
+      lockedAtMs: groupFormedAt,
+      groupFormedAt,
+      activeGroupExpiresAt,
+      expiresAtMs: activeGroupExpiresAt,
     });
   }
   return { formedGroup: true };

@@ -63,6 +63,18 @@ test("isOrderActive and isGroupActive respect status and 60m expiry", () => {
       {
         status: "active",
         memberIds: ["u1", "u2"],
+        activeGroupExpiresAt: null,
+        expiresAtMs: now + 60_000,
+      },
+      now
+    ),
+    true
+  );
+  assert.equal(
+    isGroupActive(
+      {
+        status: "active",
+        memberIds: ["u1", "u2"],
         activeGroupStartedAt: now,
         activeGroupExpiresAt: now + ACTIVE_GROUP_DURATION_MS,
       },
