@@ -146,7 +146,7 @@ export default function NearbyOrdersView({
       {/* Orders List */}
       {nearbyOrders.length === 0 ? (
         <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
-          <p className="text-base font-medium">No active orders within {MAX_DISTANCE_METERS}m</p>
+          <p className="text-base font-medium">No nearby order requests within {MAX_DISTANCE_METERS}m</p>
           <p className="mt-1 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
             Start an order and people nearby can join to split the delivery fee.
           </p>

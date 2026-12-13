@@ -24,13 +24,13 @@ import {
 } from "./services/joinService";
 import { subscribeMyGroups } from "./services/groupService";
 import { subscribeNotifications } from "./services/notificationService";
-import { isGroupActive, isOrderActive } from "./constants/platforms";
+import { isGroupActive } from "./constants/platforms";
 import LoginView from "./components/LoginView";
 import OnboardingView from "./components/OnboardingView";
 import ProfileMenu from "./components/ProfileMenu";
 import NotificationsMenu from "./components/NotificationsMenu";
-import OrderCard from "./components/OrderCard";
 import NearbyOrdersView from "./components/NearbyOrdersView";
+import ExploreAppsView from "./components/ExploreAppsView";
 import CreateOrderView from "./components/CreateOrderView";
 import ActiveGroupView from "./components/ActiveGroupView";
 import HistoryView from "./components/HistoryView";
@@ -174,22 +174,6 @@ export default function App() {
     return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
   }, [myGroups, nowMs]);
 
-  const myActiveOrder = useMemo(() => {
-    if (!user?.uid) return null;
-    return (
-      orders.find(
-        (o) =>
-          (o.creatorId === user.uid || o.ownerId === user.uid) &&
-          isOrderActive(o, nowMs) &&
-          o.status !== "matched"
-      ) || null
-    );
-  }, [orders, user?.uid, nowMs]);
-
-  const pendingMyRequests = useMemo(() => {
-    return myRequests.filter((r) => r.status === "pending");
-  }, [myRequests]);
-
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setError("");
@@ -314,107 +298,60 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-xl w-full mx-auto px-4 pt-4 space-y-4">
-        {/* Nearby Orders Near You Banner */}
-        <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                locationState.status === "granted"
-                  ? "bg-[#188038] dark:bg-[#81c995]"
-                  : "bg-[#d93025]"
-              }`}
-            />
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-medium truncate">
-                Nearby Orders Near You
-              </p>
-              <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">
-                {locationState.status === "granted"
-                  ? "Showing only orders within 150m of your GPS location"
-                  : locationState.status === "requesting"
-                  ? "Requesting GPS location..."
-                  : "Allow location to see orders within 150m"}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={requestLocation}
-            className="shrink-0 px-3 py-1 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] text-[11px] font-medium hover:bg-[#d2e3fc]"
-          >
-            150m Near Only
-          </button>
-        </div>
-
-        {/* REQUEST TAB */}
+        {/* REQUEST TAB (Nearby Orders Feed + 150m Header) */}
         {activeTab === "request" && (
           <div className="space-y-4">
-            {myActiveOrder ? (
-              <OrderCard
-                order={myActiveOrder}
-                user={user}
-                pendingRequests={incomingRequests.filter(
-                  (r) => r.status === "pending" && r.orderId === myActiveOrder.id
-                )}
-                onRespondRequest={respondToJoinRequest}
-                onCloseAndFormGroup={handleCloseAndFormGroup}
-                onExtendTime={extendOrderTime}
-                onOrderAlone={cancelOrOrderAlone}
-                onCancelOrder={cancelOrOrderAlone}
-              />
-            ) : pendingMyRequests.length > 0 ? (
-              <div className="space-y-3">
-                <p className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] px-1">
-                  Your Pending Join Requests
-                </p>
-                {pendingMyRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium capitalize">
-                        {req.platform} · ₹{req.contributionAmount}
-                      </p>
-                      <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
-                        Waiting for host to accept{req.itemNote ? ` · ${req.itemNote}` : ""}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => withdrawJoinRequest(req.id)}
-                      className="h-8 px-3.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6]"
-                    >
-                      Withdraw
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
-                <p className="text-base font-medium">No active order request</p>
-                <p className="mt-1 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
-                  Create an order or explore nearby orders within 150m.
-                </p>
-                <div className="mt-5 flex items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("explore")}
-                    className="h-10 px-5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
-                  >
-                    Explore nearby
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("create")}
-                    className="h-10 px-5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium"
-                  >
-                    Create order
-                  </button>
+            {/* Nearby Orders Near You Banner */}
+            <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] px-4 py-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    locationState.status === "granted"
+                      ? "bg-[#188038] dark:bg-[#81c995]"
+                      : "bg-[#d93025]"
+                  }`}
+                />
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium truncate">
+                    Nearby Orders Near You
+                  </p>
+                  <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                    {locationState.status === "granted"
+                      ? "Showing only orders within 150m of your GPS location"
+                      : locationState.status === "requesting"
+                      ? "Requesting GPS location..."
+                      : "Allow location to see orders within 150m"}
+                  </p>
                 </div>
               </div>
-            )}
+
+              <button
+                type="button"
+                onClick={requestLocation}
+                className="shrink-0 px-3 py-1 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] text-[11px] font-medium hover:bg-[#d2e3fc]"
+              >
+                150m Near Only
+              </button>
+            </div>
+
+            <NearbyOrdersView
+              user={user}
+              locationState={locationState}
+              onRequestLocation={requestLocation}
+              orders={orders}
+              myRequests={myRequests}
+              incomingRequests={incomingRequests}
+              hasActiveGroup={Boolean(activeGroup)}
+              onSendJoinRequest={handleSendJoinRequest}
+              onWithdrawRequest={withdrawJoinRequest}
+              onRespondRequest={respondToJoinRequest}
+              onCloseAndFormGroup={handleCloseAndFormGroup}
+              onExtendTime={extendOrderTime}
+              onOrderAlone={cancelOrOrderAlone}
+              onCancelOrder={cancelOrOrderAlone}
+              onGoToCreate={() => setActiveTab("create")}
+              onGoToGroup={() => setActiveTab("rooms")}
+            />
           </div>
         )}
 
@@ -430,27 +367,8 @@ export default function App() {
           />
         )}
 
-        {/* EXPLORE TAB */}
-        {activeTab === "explore" && (
-          <NearbyOrdersView
-            user={user}
-            locationState={locationState}
-            onRequestLocation={requestLocation}
-            orders={orders}
-            myRequests={myRequests}
-            incomingRequests={incomingRequests}
-            hasActiveGroup={Boolean(activeGroup)}
-            onSendJoinRequest={handleSendJoinRequest}
-            onWithdrawRequest={withdrawJoinRequest}
-            onRespondRequest={respondToJoinRequest}
-            onCloseAndFormGroup={handleCloseAndFormGroup}
-            onExtendTime={extendOrderTime}
-            onOrderAlone={cancelOrOrderAlone}
-            onCancelOrder={cancelOrOrderAlone}
-            onGoToCreate={() => setActiveTab("create")}
-            onGoToGroup={() => setActiveTab("rooms")}
-          />
-        )}
+        {/* EXPLORE TAB (Quick-Launch Delivery Apps Directory) */}
+        {activeTab === "explore" && <ExploreAppsView />}
 
         {/* ROOMS TAB (Active Group + Previous Groups History) */}
         {activeTab === "rooms" && (
@@ -462,7 +380,7 @@ export default function App() {
               incomingRequests={incomingRequests}
               onRespondRequest={respondToJoinRequest}
               onCloseGroup={closeOrderAndGroup}
-              onGoToNearby={() => setActiveTab("explore")}
+              onGoToNearby={() => setActiveTab("request")}
               onGoToCreate={() => setActiveTab("create")}
             />
             <HistoryView user={user} groups={myGroups} />

@@ -164,9 +164,8 @@ export default function OrderCard({
 
         <div className="flex items-center justify-between text-xs text-[#5f6368] dark:text-[#9aa0a6]">
           <span>
-            Accepted Cart: <strong className="font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">₹{acceptedCart}</strong>
+            Current Cart: <strong className="font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">₹{acceptedCart}</strong>
           </span>
-          <span>Delivery fee: ₹{order.deliveryFee ?? 0}</span>
         </div>
       </div>
 
