@@ -27,7 +27,7 @@ export function validateOrderInput({
   }
 
   const parsedMyAmount = Number(myAmount);
-  if (!Number.isFinite(parsedMyAmount) || parsedMyAmount < MIN_CONTRIBUTION) {
+  if (!Number.isFinite(parsedMyAmount) || parsedMyAmount <= 0 || parsedMyAmount < MIN_CONTRIBUTION) {
     return {
       valid: false,
       error: `My Cart must be at least ₹${MIN_CONTRIBUTION}.`,
@@ -35,10 +35,10 @@ export function validateOrderInput({
   }
 
   const parsedTargetCart = Number(targetCart);
-  if (!Number.isFinite(parsedTargetCart) || parsedTargetCart < parsedMyAmount) {
+  if (!Number.isFinite(parsedTargetCart) || parsedTargetCart <= 0 || parsedMyAmount >= parsedTargetCart) {
     return {
       valid: false,
-      error: "Target must be at least your My Cart amount.",
+      error: "My Cart must be less than Target amount.",
     };
   }
 

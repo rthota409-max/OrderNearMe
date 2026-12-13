@@ -73,6 +73,29 @@ test("validateOrderInput rejects unsupported platforms and low amounts", () => {
   });
   assert.equal(lowAmount.valid, false);
 
+  const equalCartAndTarget = validateOrderInput({
+    platform: "blinkit",
+    myAmount: 199,
+    targetCart: 199,
+  });
+  assert.equal(equalCartAndTarget.valid, false);
+  assert.equal(equalCartAndTarget.error, "My Cart must be less than Target amount.");
+
+  const cartGreaterThanTarget = validateOrderInput({
+    platform: "blinkit",
+    myAmount: 250,
+    targetCart: 199,
+  });
+  assert.equal(cartGreaterThanTarget.valid, false);
+
+  const maxCapTooLow = validateOrderInput({
+    platform: "blinkit",
+    myAmount: 100,
+    targetCart: 199,
+    maxCap: 150,
+  });
+  assert.equal(maxCapTooLow.valid, false);
+
   const valid = validateOrderInput({
     orderType: "immediate",
     platform: "blinkit",

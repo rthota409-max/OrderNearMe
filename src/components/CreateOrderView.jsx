@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { MapPin, X } from "lucide-react";
 import {
   MIN_CONTRIBUTION,
   PLATFORMS,
   WAIT_DURATIONS,
 } from "../constants/platforms";
+import { validateOrderInput } from "../services/orderValidation";
 
 export default function CreateOrderView({
   locationState,
@@ -24,6 +25,56 @@ export default function CreateOrderView({
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  const hasMyAmount = myAmount !== "";
+  const hasTargetCart = targetCart !== "";
+  const hasMaxCap = maxCap !== "";
+
+  const isMyAmountLow =
+    hasMyAmount &&
+    (!Number.isFinite(Number(myAmount)) ||
+      Number(myAmount) <= 0 ||
+      Number(myAmount) < MIN_CONTRIBUTION);
+
+  const isCartComparisonInvalid =
+    hasMyAmount &&
+    hasTargetCart &&
+    (Number(myAmount) <= 0 ||
+      Number(targetCart) <= 0 ||
+      Number(myAmount) >= Number(targetCart));
+
+  const isMaxCapInvalid =
+    hasMaxCap &&
+    hasTargetCart &&
+    Number(maxCap) < Number(targetCart);
+
+  const inlineCartError = useMemo(() => {
+    if (isMyAmountLow) {
+      return `My Cart must be at least ₹${MIN_CONTRIBUTION}.`;
+    }
+    if (isCartComparisonInvalid) {
+      return "My Cart must be less than Target amount.";
+    }
+    if (isMaxCapInvalid) {
+      return "Max Cap must be greater than or equal to Target.";
+    }
+    return "";
+  }, [isMyAmountLow, isCartComparisonInvalid, isMaxCapInvalid]);
+
+  const liveValidation = useMemo(
+    () =>
+      validateOrderInput({
+        orderType,
+        scheduledTime,
+        platform,
+        myAmount,
+        targetCart,
+        maxCap,
+        waitMinutes,
+        note,
+      }),
+    [orderType, scheduledTime, platform, myAmount, targetCart, maxCap, waitMinutes, note]
+  );
 
   if (hasActiveGroup) {
     return (
@@ -66,8 +117,24 @@ export default function CreateOrderView({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     setError("");
+
+    const check = validateOrderInput({
+      orderType,
+      scheduledTime,
+      platform,
+      myAmount,
+      targetCart,
+      maxCap,
+      waitMinutes,
+      note,
+    });
+    if (!check.valid) {
+      setError(check.error);
+      return;
+    }
+
+    setSubmitting(true);
     try {
       await onCreateOrder({
         orderType,
@@ -85,6 +152,19 @@ export default function CreateOrderView({
       setSubmitting(false);
     }
   };
+
+  const myCartBorderClass =
+    isMyAmountLow || isCartComparisonInvalid
+      ? "border-[#d93025] dark:border-[#f28b82] focus:border-[#d93025] dark:focus:border-[#f28b82]"
+      : "border-[#dadce0] dark:border-[#3c4043] focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]";
+
+  const targetBorderClass = isCartComparisonInvalid
+    ? "border-[#d93025] dark:border-[#f28b82] focus:border-[#d93025] dark:focus:border-[#f28b82]"
+    : "border-[#dadce0] dark:border-[#3c4043] focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]";
+
+  const maxCapBorderClass = isMaxCapInvalid
+    ? "border-[#d93025] dark:border-[#f28b82] focus:border-[#d93025] dark:focus:border-[#f28b82]"
+    : "border-[#dadce0] dark:border-[#3c4043] focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]";
 
   return (
     <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-5 sm:p-6">
@@ -178,50 +258,58 @@ export default function CreateOrderView({
         </div>
 
         {/* My Cart (₹)* | Target (₹)* | Max Cap (₹) */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <div>
-            <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
-              My Cart (₹)*
-            </label>
-            <input
-              type="number"
-              min={MIN_CONTRIBUTION}
-              value={myAmount}
-              onChange={(e) => setMyAmount(e.target.value)}
-              placeholder="100"
-              className="w-full h-11 px-3 rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
-              required
-            />
+        <div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                My Cart (₹)*
+              </label>
+              <input
+                type="number"
+                min={MIN_CONTRIBUTION}
+                value={myAmount}
+                onChange={(e) => setMyAmount(e.target.value)}
+                placeholder="100"
+                className={`w-full h-11 px-3 rounded-2xl border bg-white dark:bg-[#131314] text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] focus:outline-none ${myCartBorderClass}`}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                Target (₹)*
+              </label>
+              <input
+                type="number"
+                min={MIN_CONTRIBUTION}
+                value={targetCart}
+                onChange={(e) => setTargetCart(e.target.value)}
+                placeholder="199"
+                className={`w-full h-11 px-3 rounded-2xl border bg-white dark:bg-[#131314] text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] focus:outline-none ${targetBorderClass}`}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                Max Cap (₹)
+              </label>
+              <input
+                type="number"
+                min={MIN_CONTRIBUTION}
+                value={maxCap}
+                onChange={(e) => setMaxCap(e.target.value)}
+                placeholder="Optional"
+                className={`w-full h-11 px-3 rounded-2xl border bg-white dark:bg-[#131314] text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] focus:outline-none ${maxCapBorderClass}`}
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
-              Target (₹)*
-            </label>
-            <input
-              type="number"
-              min={MIN_CONTRIBUTION}
-              value={targetCart}
-              onChange={(e) => setTargetCart(e.target.value)}
-              placeholder="199"
-              className="w-full h-11 px-3 rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
-              Max Cap (₹)
-            </label>
-            <input
-              type="number"
-              min={MIN_CONTRIBUTION}
-              value={maxCap}
-              onChange={(e) => setMaxCap(e.target.value)}
-              placeholder="Optional"
-              className="w-full h-11 px-3 rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
-            />
-          </div>
+          {inlineCartError && (
+            <p className="mt-1.5 text-xs text-[#d93025] dark:text-[#f28b82]">
+              {inlineCartError}
+            </p>
+          )}
         </div>
 
         {/* Wait Duration: 5m | 10m | 15m | 30m */}
@@ -272,8 +360,8 @@ export default function CreateOrderView({
 
         <button
           type="submit"
-          disabled={submitting}
-          className="w-full h-11 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:hover:bg-[#aecbfa] text-white dark:text-[#041e49] text-sm font-medium disabled:opacity-60"
+          disabled={submitting || !liveValidation.valid}
+          className="w-full h-11 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:hover:bg-[#aecbfa] text-white dark:text-[#041e49] text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {submitting
             ? "Publishing..."
