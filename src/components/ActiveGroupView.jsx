@@ -24,6 +24,7 @@ import {
   calculateBillSplit,
   formatBillSplitMessage,
 } from "../services/billSplit";
+import UserRatingBadge from "./UserRatingBadge";
 
 const ORDER_STAGES = ["Ordering", "Order Placed", "Arrived at Gate"];
 
@@ -419,6 +420,7 @@ export default function ActiveGroupView({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <p className="text-sm font-medium">{req.requesterName}</p>
+                  <UserRatingBadge uid={req.requesterId} />
                   {req.requesterGender && (
                     <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
                       {req.requesterGender}

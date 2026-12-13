@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pencil, LogOut, Check, X, MapPin } from "lucide-react";
 import { GENDER_OPTIONS } from "../services/userService";
+import UserRatingBadge from "./UserRatingBadge";
 
 export default function ProfileMenu({
   user,
@@ -146,9 +147,12 @@ export default function ProfileMenu({
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-base font-medium truncate">
-                  {profile?.name || "User"}
-                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-base font-medium truncate">
+                    {profile?.name || "User"}
+                  </p>
+                  <UserRatingBadge uid={user?.uid} />
+                </div>
                 <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
                   {profile?.age ? `${profile.age} yrs` : ""}
                   {profile?.age && profile?.gender ? " · " : ""}

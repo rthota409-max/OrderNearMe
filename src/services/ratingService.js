@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -41,6 +42,21 @@ export function isGroupRatedByUser(group, uid) {
   return hasLocalRatedGroup(group.id, uid);
 }
 
+function computeSummaryFromDocs(docs) {
+  let ratingSum = 0;
+  let ratingCount = 0;
+  docs.forEach((d) => {
+    const s = Number(d.data()?.stars);
+    if (Number.isFinite(s) && s >= 1 && s <= 5) {
+      ratingSum += s;
+      ratingCount += 1;
+    }
+  });
+  const averageRating =
+    ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : 5.0;
+  return { averageRating, ratingCount, ratingSum };
+}
+
 /**
  * Fetches aggregate rating stats for a user from the `ratings` collection.
  * Defaults to { averageRating: 5.0, ratingCount: 0, ratingSum: 0 } when unrated.
@@ -56,23 +72,34 @@ export async function fetchUserRatingSummary(uid) {
       where("reviewedUserId", "==", uid)
     );
     const snap = await getDocs(q);
-    let ratingSum = 0;
-    let ratingCount = 0;
-    snap.forEach((d) => {
-      const s = Number(d.data()?.stars);
-      if (Number.isFinite(s) && s >= 1 && s <= 5) {
-        ratingSum += s;
-        ratingCount += 1;
-      }
-    });
-    const averageRating =
-      ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : 5.0;
-    const summary = { averageRating, ratingCount, ratingSum };
+    const summary = computeSummaryFromDocs(snap.docs);
     ratingCache.set(uid, summary);
     return summary;
   } catch {
     return { averageRating: 5.0, ratingCount: 0, ratingSum: 0 };
   }
+}
+
+export function subscribeUserRatingSummary(uid, callback) {
+  if (!uid) {
+    callback({ averageRating: 5.0, ratingCount: 0, ratingSum: 0 });
+    return () => {};
+  }
+  const q = query(
+    collection(db, "ratings"),
+    where("reviewedUserId", "==", uid)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const summary = computeSummaryFromDocs(snap.docs);
+      ratingCache.set(uid, summary);
+      callback(summary);
+    },
+    () => {
+      callback({ averageRating: 5.0, ratingCount: 0, ratingSum: 0 });
+    }
+  );
 }
 
 export async function submitGroupRatings({

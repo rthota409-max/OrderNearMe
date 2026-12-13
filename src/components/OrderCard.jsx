@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Clock,
   MapPin,
-  Star,
   Share2,
   X,
   Check,
@@ -15,7 +14,7 @@ import {
   PLATFORMS,
 } from "../constants/platforms";
 import { fetchUserGender } from "../services/userService";
-import { fetchUserRatingSummary } from "../services/ratingService";
+import UserRatingBadge from "./UserRatingBadge";
 
 function formatCountdown(expiresAtMs, nowMs) {
   const diffSec = Math.max(0, Math.floor(((expiresAtMs || 0) - nowMs) / 1000));
@@ -44,27 +43,11 @@ export default function OrderCard({
   const [copied, setCopied] = useState(false);
   const [fallbackHostGender, setFallbackHostGender] = useState("");
   const [fallbackReqGenders, setFallbackReqGenders] = useState({});
-  const [hostRating, setHostRating] = useState(5.0);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    const hostUid = order.creatorId || order.ownerId;
-    if (hostUid) {
-      fetchUserRatingSummary(hostUid).then((summary) => {
-        if (active && summary) {
-          setHostRating(summary.averageRating);
-        }
-      });
-    }
-    return () => {
-      active = false;
-    };
-  }, [order.creatorId, order.ownerId]);
 
   useEffect(() => {
     let active = true;
@@ -190,10 +173,7 @@ export default function OrderCard({
             <p className="text-sm sm:text-base font-medium truncate">
               {order.creatorName}
             </p>
-            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[#f9ab00]">
-              <Star className="w-3.5 h-3.5 fill-current" />
-              {hostRating.toFixed(1)}
-            </span>
+            <UserRatingBadge uid={order.creatorId || order.ownerId} />
             { (order.hostGender || order.creatorGender || fallbackHostGender) && (
               <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
                 {order.hostGender || order.creatorGender || fallbackHostGender}
@@ -264,6 +244,7 @@ export default function OrderCard({
                       <p className="text-xs sm:text-sm font-medium truncate">
                         {req.requesterName}
                       </p>
+                      <UserRatingBadge uid={req.requesterId} />
                       {(req.requesterGender || fallbackReqGenders[req.requesterId]) && (
                         <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
                           {req.requesterGender || fallbackReqGenders[req.requesterId]}
