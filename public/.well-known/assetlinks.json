@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "app.web.ordernearme",
-        "sha256_cert_fingerprints": ["E6:13:55:1B:28:16:45:83:79:A2:9E:8E:9A:DD:1C:B2:F7:EA:68:B6:72:9D:47:ED:83:D8:09:72:34:17:F9:7E"]
+        "sha256_cert_fingerprints": ["4D:E3:76:FC:0E:BA:47:49:A3:7E:1B:CC:88:4C:7F:72:6C:52:82:CF:23:32:C6:05:2E:C0:27:AD:B8:91:FA:4C"]
       }
     }]
