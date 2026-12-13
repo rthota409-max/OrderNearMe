@@ -660,8 +660,16 @@ export default function App() {
     );
   }
 
+  const showFloatingActiveGroup = Boolean(
+    activeGroup && !(activeTab === "rooms" && showRoomChat)
+  );
+
   return (
-    <div className="min-h-screen flex flex-col text-[#0F172A] pb-24">
+    <div
+      className={`min-h-screen flex flex-col text-[#0F172A] ${
+        showFloatingActiveGroup ? "pb-40" : "pb-28"
+      }`}
+    >
       {/* Top Header */}
       <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between bg-white/75 backdrop-blur-lg border-b border-slate-200/70">
         <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-3">
@@ -878,7 +886,7 @@ export default function App() {
       )}
 
       {/* Floating Active Group Icon (bottom-right, above Floating Dock) */}
-      {activeGroup && !(activeTab === "rooms" && showRoomChat) && (
+      {showFloatingActiveGroup && (
         <button
           type="button"
           onClick={() => {
