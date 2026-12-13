@@ -1,0 +1,99 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  MAX_DISTANCE_METERS,
+  PLATFORM_IDS,
+  isGroupActive,
+  isOrderActive,
+} from "../src/constants/platforms.js";
+import { haversineMeters, isWithinRadius } from "../src/services/geo.js";
+import {
+  validateJoinInput,
+  validateOrderInput,
+} from "../src/services/orderValidation.js";
+
+test("platforms only allow Blinkit, Instamart, and Zepto", () => {
+  assert.deepEqual(PLATFORM_IDS, ["blinkit", "instamart", "zepto"]);
+  assert.equal(MAX_DISTANCE_METERS, 150);
+});
+
+test("haversineMeters and isWithinRadius enforce 150m limit", () => {
+  const origin = { lat: 12.9716, lng: 77.5946 };
+  const closeOrder = { lat: 12.972, lng: 77.5946 }; // ~44m north
+  const farOrder = { lat: 12.975, lng: 77.5946 }; // ~378m north
+
+  assert.ok(haversineMeters(origin.lat, origin.lng, closeOrder.lat, closeOrder.lng) < 150);
+  assert.equal(isWithinRadius(closeOrder, origin), true);
+  assert.equal(isWithinRadius(farOrder, origin), false);
+});
+
+test("isOrderActive and isGroupActive respect status and 60m expiry", () => {
+  const now = 1_000_000;
+  assert.equal(
+    isOrderActive({ status: "open", expiresAtMs: now + 10_000 }, now),
+    true
+  );
+  assert.equal(
+    isOrderActive({ status: "open", expiresAtMs: now - 1 }, now),
+    false
+  );
+  assert.equal(
+    isOrderActive({ status: "completed", expiresAtMs: now + 10_000 }, now),
+    false
+  );
+
+  assert.equal(
+    isGroupActive({ status: "active", expiresAtMs: now + 10_000 }, now),
+    true
+  );
+  assert.equal(
+    isGroupActive({ status: "active", expiresAtMs: now - 1 }, now),
+    false
+  );
+  assert.equal(
+    isGroupActive({ status: "completed", expiresAtMs: now + 10_000 }, now),
+    false
+  );
+});
+
+test("validateOrderInput rejects unsupported platforms and low amounts", () => {
+  const badPlatform = validateOrderInput({
+    platform: "zomato",
+    myAmount: 100,
+    targetCart: 200,
+    deliveryFee: 30,
+  });
+  assert.equal(badPlatform.valid, false);
+
+  const lowAmount = validateOrderInput({
+    platform: "zepto",
+    myAmount: 10,
+    targetCart: 200,
+    deliveryFee: 30,
+  });
+  assert.equal(lowAmount.valid, false);
+
+  const valid = validateOrderInput({
+    platform: "blinkit",
+    myAmount: "120",
+    targetCart: "199",
+    deliveryFee: "25",
+    note: "  Gate 2  ",
+  });
+  assert.equal(valid.valid, true);
+  assert.deepEqual(valid.normalized, {
+    platform: "blinkit",
+    myAmount: 120,
+    targetCart: 199,
+    deliveryFee: 25,
+    note: "Gate 2",
+  });
+});
+
+test("validateJoinInput enforces minimum ₹15 contribution", () => {
+  assert.equal(validateJoinInput({ contributionAmount: 10 }).valid, false);
+  const ok = validateJoinInput({ contributionAmount: "45", itemNote: "Milk" });
+  assert.equal(ok.valid, true);
+  assert.equal(ok.normalized.contributionAmount, 45);
+  assert.equal(ok.normalized.itemNote, "Milk");
+});

@@ -1,15 +1,33 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { MapPin, RefreshCw, ShieldCheck } from "lucide-react";
+import { MapPin, Compass, PlusCircle, Users, History } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
 import {
   fetchUserProfile,
   getCachedProfile,
   saveUserProfile,
 } from "./services/userService";
+import {
+  closeOrderAndGroup,
+  createOrder,
+  subscribeOrders,
+} from "./services/orderService";
+import {
+  respondToJoinRequest,
+  sendJoinRequest,
+  subscribeIncomingRequests,
+  subscribeMyRequests,
+  withdrawJoinRequest,
+} from "./services/joinService";
+import { subscribeMyGroups } from "./services/groupService";
+import { isGroupActive } from "./constants/platforms";
 import LoginView from "./components/LoginView";
 import OnboardingView from "./components/OnboardingView";
 import ProfileMenu from "./components/ProfileMenu";
+import NearbyOrdersView from "./components/NearbyOrdersView";
+import CreateOrderView from "./components/CreateOrderView";
+import ActiveGroupView from "./components/ActiveGroupView";
+import HistoryView from "./components/HistoryView";
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -19,6 +37,12 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("nearby");
+
+  const [orders, setOrders] = useState([]);
+  const [myRequests, setMyRequests] = useState([]);
+  const [incomingRequests, setIncomingRequests] = useState([]);
+  const [myGroups, setMyGroups] = useState([]);
 
   const [locationState, setLocationState] = useState({
     status: "idle", // idle | requesting | granted | error
@@ -113,6 +137,41 @@ export default function App() {
     }
   }, [user, profile?.profileCompleted, locationState.status, requestLocation]);
 
+  // Real-time Firestore listeners once onboarded
+  useEffect(() => {
+    if (!user?.uid || !profile?.profileCompleted) {
+      setOrders([]);
+      setMyRequests([]);
+      setIncomingRequests([]);
+      setMyGroups([]);
+      return;
+    }
+
+    const unsubOrders = subscribeOrders(setOrders);
+    const unsubMyReq = subscribeMyRequests(user.uid, setMyRequests);
+    const unsubIncoming = subscribeIncomingRequests(user.uid, setIncomingRequests);
+    const unsubGroups = subscribeMyGroups(user.uid, setMyGroups);
+
+    return () => {
+      unsubOrders();
+      unsubMyReq();
+      unsubIncoming();
+      unsubGroups();
+    };
+  }, [user?.uid, profile?.profileCompleted]);
+
+  const activeGroup = useMemo(() => {
+    const nowMs = Date.now();
+    return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
+  }, [myGroups]);
+
+  const pendingIncomingCount = useMemo(() => {
+    if (!activeGroup) return 0;
+    return incomingRequests.filter(
+      (r) => r.status === "pending" && r.orderId === activeGroup.orderId
+    ).length;
+  }, [incomingRequests, activeGroup]);
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setError("");
@@ -144,9 +203,24 @@ export default function App() {
       await signOut(auth);
       setProfile(null);
       setLocationState({ status: "idle", coords: null, error: "" });
+      setActiveTab("nearby");
     } catch (err) {
       setError(err?.message || "Could not sign out.");
     }
+  };
+
+  const handleCreateOrder = async (input) => {
+    await createOrder({
+      user,
+      profile,
+      coords: locationState.coords,
+      input,
+    });
+    setActiveTab("group");
+  };
+
+  const handleSendJoinRequest = async ({ order, input }) => {
+    await sendJoinRequest({ user, profile, order, input });
   };
 
   if (!authReady || profileLoading) {
@@ -184,7 +258,17 @@ export default function App() {
     );
   }
 
-  const firstName = (profile.name || "there").trim().split(/\s+/)[0];
+  const tabs = [
+    { id: "nearby", label: "Nearby", icon: Compass },
+    { id: "create", label: "Create", icon: PlusCircle },
+    {
+      id: "group",
+      label: "Group",
+      icon: Users,
+      badge: pendingIncomingCount > 0 ? pendingIncomingCount : activeGroup ? "•" : null,
+    },
+    { id: "history", label: "History", icon: History },
+  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#ffffff] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3]">
@@ -215,7 +299,7 @@ export default function App() {
             />
             <span>
               {locationState.status === "granted"
-                ? "Location active"
+                ? "150m GPS active"
                 : locationState.status === "requesting"
                 ? "Locating..."
                 : "Enable location"}
@@ -233,84 +317,80 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main clean canvas */}
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-normal tracking-tight text-[#1f1f1f] dark:text-[#e3e3e3]">
-              Hello, {firstName}
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#5f6368] dark:text-[#9aa0a6]">
-              Your account is verified and your location is ready.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Location Status Card */}
-            <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] flex items-center justify-center">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium">Current location</p>
-                    <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
-                      {locationState.status === "granted"
-                        ? "GPS access granted"
-                        : locationState.status === "requesting"
-                        ? "Detecting your location..."
-                        : "Location permission needed"}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={requestLocation}
-                  aria-label="Refresh location"
-                  className="p-2 rounded-full text-[#5f6368] dark:text-[#9aa0a6] hover:bg-[#e8eaed] dark:hover:bg-[#282a2c]"
-                >
-                  <RefreshCw
-                    className={`w-4 h-4 ${
-                      locationState.status === "requesting" ? "animate-spin" : ""
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-[#e8eaed] dark:border-[#282a2c] text-xs text-[#5f6368] dark:text-[#9aa0a6]">
-                <p className="font-medium text-[#1f1f1f] dark:text-[#e3e3e3] mb-0.5">
-                  Saved address
-                </p>
-                <p className="break-words">{profile.address}</p>
-              </div>
-            </div>
-
-            {/* Verified Account Card */}
-            <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#e6f4ea] dark:bg-[#1e4620] text-[#188038] dark:text-[#81c995] flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">Google Account</p>
-                  <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
-                    {user.email}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-[#e8eaed] dark:border-[#282a2c] text-xs text-[#5f6368] dark:text-[#9aa0a6]">
-                <p className="font-medium text-[#1f1f1f] dark:text-[#e3e3e3] mb-0.5">
-                  Profile details
-                </p>
-                <p>
-                  {profile.name} · {profile.age} yrs · {profile.gender}
-                </p>
-              </div>
-            </div>
-          </div>
+      {/* Clean Navigation Tabs */}
+      <nav className="border-b border-[#e8eaed] dark:border-[#282a2c] bg-[#ffffff] dark:bg-[#131314]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative h-12 px-4 inline-flex items-center gap-2 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                  active
+                    ? "border-[#1a73e8] text-[#1a73e8] dark:border-[#8ab4f8] dark:text-[#8ab4f8]"
+                    : "border-transparent text-[#5f6368] dark:text-[#9aa0a6] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3]"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/20 dark:text-[#8ab4f8]">
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {activeTab === "nearby" && (
+          <NearbyOrdersView
+            user={user}
+            locationState={locationState}
+            onRequestLocation={requestLocation}
+            orders={orders}
+            myRequests={myRequests}
+            hasActiveGroup={Boolean(activeGroup)}
+            onSendJoinRequest={handleSendJoinRequest}
+            onWithdrawRequest={withdrawJoinRequest}
+            onGoToCreate={() => setActiveTab("create")}
+            onGoToGroup={() => setActiveTab("group")}
+          />
+        )}
+
+        {activeTab === "create" && (
+          <CreateOrderView
+            profile={profile}
+            locationState={locationState}
+            onRequestLocation={requestLocation}
+            hasActiveGroup={Boolean(activeGroup)}
+            onCreateOrder={handleCreateOrder}
+            onGoToGroup={() => setActiveTab("group")}
+          />
+        )}
+
+        {activeTab === "group" && (
+          <ActiveGroupView
+            user={user}
+            profile={profile}
+            activeGroup={activeGroup}
+            incomingRequests={incomingRequests}
+            onRespondRequest={respondToJoinRequest}
+            onCloseGroup={closeOrderAndGroup}
+            onGoToNearby={() => setActiveTab("nearby")}
+            onGoToCreate={() => setActiveTab("create")}
+          />
+        )}
+
+        {activeTab === "history" && (
+          <HistoryView user={user} groups={myGroups} />
+        )}
       </main>
     </div>
   );

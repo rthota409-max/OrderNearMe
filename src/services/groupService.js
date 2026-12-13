@@ -1,0 +1,75 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+} from "firebase/firestore";
+import { db } from "../firebase";
+
+export function subscribeMyGroups(uid, callback) {
+  if (!uid) {
+    callback([]);
+    return () => {};
+  }
+
+  const q = query(
+    collection(db, "groups"),
+    where("memberIds", "array-contains", uid)
+  );
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const groups = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      callback(groups);
+    },
+    (err) => {
+      console.error("Groups listener error:", err);
+      callback([]);
+    }
+  );
+}
+
+export function subscribeGroupMessages(groupId, callback) {
+  if (!groupId) {
+    callback([]);
+    return () => {};
+  }
+
+  const q = query(
+    collection(db, "groups", groupId, "messages"),
+    orderBy("createdAtMs", "asc")
+  );
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      callback(messages);
+    },
+    (err) => {
+      console.error("Messages listener error:", err);
+      callback([]);
+    }
+  );
+}
+
+export async function sendGroupMessage({ groupId, user, profile, text }) {
+  const trimmed = (text || "").trim();
+  if (!groupId || !user?.uid || !trimmed) return;
+
+  const msgRef = doc(collection(db, "groups", groupId, "messages"));
+  await setDoc(msgRef, {
+    senderId: user.uid,
+    senderName: profile?.name || user.displayName || "Member",
+    text: trimmed.slice(0, 500),
+    createdAtMs: Date.now(),
+    createdAt: serverTimestamp(),
+  });
+}

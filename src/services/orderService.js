@@ -1,0 +1,121 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+import { db } from "../firebase";
+import { ORDER_EXPIRY_MS } from "../constants/platforms";
+import { validateOrderInput } from "./orderValidation";
+
+export { validateOrderInput };
+
+export function subscribeOrders(callback) {
+  const q = query(collection(db, "orders"), orderBy("createdAtMs", "desc"));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const orders = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      callback(orders);
+    },
+    (err) => {
+      console.error("Orders listener error:", err);
+      callback([]);
+    }
+  );
+}
+
+export async function createOrder({ user, profile, coords, input }) {
+  if (!user?.uid) throw new Error("You must be signed in.");
+  if (!coords || typeof coords.lat !== "number" || typeof coords.lng !== "number") {
+    throw new Error("Location access is required to post a nearby order.");
+  }
+
+  const validation = validateOrderInput(input);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const { platform, myAmount, targetCart, deliveryFee, note } = validation.normalized;
+  const nowMs = Date.now();
+  const expiresAtMs = nowMs + ORDER_EXPIRY_MS;
+
+  const orderRef = doc(collection(db, "orders"));
+  const groupRef = doc(collection(db, "groups"));
+
+  const orderPayload = {
+    creatorId: user.uid,
+    ownerId: user.uid,
+    creatorName: profile?.name || user.displayName || "User",
+    creatorAddress: profile?.address || "",
+    platform,
+    myAmount,
+    currentCart: myAmount,
+    acceptedCartValue: myAmount,
+    targetCart,
+    deliveryFee,
+    note,
+    lat: coords.lat,
+    lng: coords.lng,
+    status: "open",
+    extensionCount: 0,
+    memberCount: 1,
+    participantCount: 1,
+    pendingRequestCount: 0,
+    acceptedRequesterIds: [],
+    groupId: groupRef.id,
+    createdAtMs: nowMs,
+    expiresAtMs,
+    createdAt: serverTimestamp(),
+  };
+
+  const groupPayload = {
+    orderId: orderRef.id,
+    creatorId: user.uid,
+    ownerId: user.uid,
+    creatorName: profile?.name || user.displayName || "User",
+    platform,
+    deliveryFee,
+    targetCart,
+    currentCart: myAmount,
+    status: "active",
+    memberIds: [user.uid],
+    members: [
+      {
+        uid: user.uid,
+        name: profile?.name || user.displayName || "User",
+        address: profile?.address || "",
+        amount: myAmount,
+        role: "creator",
+      },
+    ],
+    createdAtMs: nowMs,
+    expiresAtMs,
+    createdAt: serverTimestamp(),
+  };
+
+  await setDoc(orderRef, orderPayload);
+  await setDoc(groupRef, groupPayload);
+
+  return { orderId: orderRef.id, groupId: groupRef.id };
+}
+
+export async function closeOrderAndGroup({ orderId, groupId }) {
+  const nowMs = Date.now();
+  if (orderId) {
+    await updateDoc(doc(db, "orders", orderId), {
+      status: "completed",
+      closedAtMs: nowMs,
+    });
+  }
+  if (groupId) {
+    await updateDoc(doc(db, "groups", groupId), {
+      status: "completed",
+      closedAtMs: nowMs,
+    });
+  }
+}

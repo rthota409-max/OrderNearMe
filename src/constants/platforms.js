@@ -1,0 +1,32 @@
+export const PLATFORMS = [
+  { id: "blinkit", name: "Blinkit", accent: "#f8cb46", text: "#1f1f1f" },
+  { id: "instamart", name: "Instamart", accent: "#fc8019", text: "#ffffff" },
+  { id: "zepto", name: "Zepto", accent: "#7b2cbf", text: "#ffffff" },
+];
+
+export const PLATFORM_IDS = PLATFORMS.map((p) => p.id);
+
+export const MAX_DISTANCE_METERS = 150;
+export const ORDER_EXPIRY_MS = 60 * 60 * 1000; // 60 minutes
+export const MIN_CONTRIBUTION = 15;
+
+export function isOrderActive(order, nowMs = Date.now()) {
+  if (!order) return false;
+  const activeStatuses = ["waiting", "open", "matched", "ready_to_close"];
+  if (!activeStatuses.includes(order.status)) return false;
+  if (typeof order.expiresAtMs === "number" && order.expiresAtMs <= nowMs) {
+    return false;
+  }
+  return true;
+}
+
+export function isGroupActive(group, nowMs = Date.now()) {
+  if (!group) return false;
+  if (group.status === "completed" || group.status === "closed" || group.status === "expired") {
+    return false;
+  }
+  if (typeof group.expiresAtMs === "number" && group.expiresAtMs <= nowMs) {
+    return false;
+  }
+  return true;
+}

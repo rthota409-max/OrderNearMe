@@ -1,0 +1,142 @@
+import {
+  arrayUnion,
+  collection,
+  doc,
+  increment,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import { db } from "../firebase";
+import { validateJoinInput } from "./orderValidation";
+
+export function subscribeMyRequests(requesterId, callback) {
+  if (!requesterId) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, "joinRequests"),
+    where("requesterId", "==", requesterId)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      callback(items);
+    },
+    (err) => {
+      console.error("My requests listener error:", err);
+      callback([]);
+    }
+  );
+}
+
+export function subscribeIncomingRequests(ownerId, callback) {
+  if (!ownerId) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, "joinRequests"),
+    where("ownerId", "==", ownerId)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      callback(items);
+    },
+    (err) => {
+      console.error("Incoming requests listener error:", err);
+      callback([]);
+    }
+  );
+}
+
+export async function sendJoinRequest({ user, profile, order, input }) {
+  if (!user?.uid) throw new Error("You must be signed in.");
+  if (!order?.id) throw new Error("Invalid order.");
+  if (order.creatorId === user.uid || order.ownerId === user.uid) {
+    throw new Error("You cannot join your own order.");
+  }
+
+  const validation = validateJoinInput(input);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const { contributionAmount, itemNote } = validation.normalized;
+  const reqRef = doc(collection(db, "joinRequests"));
+
+  await setDoc(reqRef, {
+    orderId: order.id,
+    groupId: order.groupId || "",
+    ownerId: order.ownerId || order.creatorId,
+    creatorId: order.creatorId || order.ownerId,
+    platform: order.platform,
+    requesterId: user.uid,
+    requesterName: profile?.name || user.displayName || "User",
+    requesterAddress: profile?.address || "",
+    contributionAmount,
+    itemNote,
+    status: "pending",
+    createdAtMs: Date.now(),
+    createdAt: serverTimestamp(),
+  });
+
+  return reqRef.id;
+}
+
+export async function withdrawJoinRequest(reqId) {
+  if (!reqId) throw new Error("Missing request ID.");
+  await updateDoc(doc(db, "joinRequests", reqId), {
+    status: "withdrawn",
+    updatedAtMs: Date.now(),
+  });
+}
+
+export async function respondToJoinRequest({ req, decision }) {
+  if (!req?.id) throw new Error("Missing request.");
+  if (decision !== "accepted" && decision !== "rejected") {
+    throw new Error("Invalid decision.");
+  }
+
+  await updateDoc(doc(db, "joinRequests", req.id), {
+    status: decision,
+    respondedAtMs: Date.now(),
+  });
+
+  if (decision === "accepted") {
+    if (req.groupId) {
+      await updateDoc(doc(db, "groups", req.groupId), {
+        memberIds: arrayUnion(req.requesterId),
+        members: arrayUnion({
+          uid: req.requesterId,
+          name: req.requesterName || "Member",
+          address: req.requesterAddress || "",
+          amount: req.contributionAmount || 0,
+          role: "member",
+        }),
+        currentCart: increment(req.contributionAmount || 0),
+      });
+    }
+
+    if (req.orderId) {
+      await updateDoc(doc(db, "orders", req.orderId), {
+        acceptedRequesterIds: arrayUnion(req.requesterId),
+        memberCount: increment(1),
+        participantCount: increment(1),
+        currentCart: increment(req.contributionAmount || 0),
+        acceptedCartValue: increment(req.contributionAmount || 0),
+      });
+    }
+  }
+}
