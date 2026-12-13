@@ -2,6 +2,7 @@ import {
   arrayUnion,
   collection,
   doc,
+  getDocs,
   increment,
   onSnapshot,
   query,
@@ -110,6 +111,35 @@ export async function withdrawJoinRequest(reqId) {
     status: "withdrawn",
     updatedAtMs: Date.now(),
   });
+}
+
+/**
+ * Automatically withdraws all other pending join requests for a requester
+ * once they have been accepted into an active group.
+ */
+export async function autoWithdrawOtherPendingRequests(requesterId, acceptedOrderId = "") {
+  if (!requesterId) return;
+  try {
+    const q = query(
+      collection(db, "joinRequests"),
+      where("requesterId", "==", requesterId),
+      where("status", "==", "pending")
+    );
+    const snap = await getDocs(q);
+    const nowMs = Date.now();
+    await Promise.all(
+      snap.docs
+        .filter((d) => d.data().orderId !== acceptedOrderId)
+        .map((d) =>
+          updateDoc(doc(db, "joinRequests", d.id), {
+            status: "auto_withdrawn",
+            updatedAtMs: nowMs,
+          })
+        )
+    );
+  } catch (err) {
+    console.warn("Auto-withdraw pending requests failed:", err);
+  }
 }
 
 export async function respondToJoinRequest({ req, decision }) {

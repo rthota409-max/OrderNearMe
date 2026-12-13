@@ -16,6 +16,7 @@ import {
   subscribeOrders,
 } from "./services/orderService";
 import {
+  autoWithdrawOtherPendingRequests,
   respondToJoinRequest,
   sendJoinRequest,
   subscribeIncomingRequests,
@@ -189,6 +190,46 @@ export default function App() {
 
   const hasActiveOrderOrGroup = Boolean(myActiveOrder) || Boolean(activeGroup);
 
+  const pendingMyRequests = useMemo(() => {
+    return myRequests.filter((r) => r.status === "pending");
+  }, [myRequests]);
+
+  const hasPendingRequests = pendingMyRequests.length > 0;
+
+  // Users already accepted into any active order (used to hide their stale requests from other hosts immediately)
+  const busyRequesterIds = useMemo(() => {
+    const set = new Set();
+    for (const o of orders) {
+      if (isOrderActive(o, nowMs) && Array.isArray(o.acceptedRequesterIds)) {
+        for (const uid of o.acceptedRequesterIds) {
+          set.add(uid);
+        }
+      }
+    }
+    return set;
+  }, [orders, nowMs]);
+
+  const visibleIncomingRequests = useMemo(() => {
+    return incomingRequests.filter(
+      (r) => r.status === "pending" && !busyRequesterIds.has(r.requesterId)
+    );
+  }, [incomingRequests, busyRequesterIds]);
+
+  const visibleMyRequests = useMemo(() => {
+    return activeGroup ? [] : myRequests;
+  }, [activeGroup, myRequests]);
+
+  // Auto-withdraw all other pending requests when this requester is accepted into a group
+  useEffect(() => {
+    if (!user?.uid || !activeGroup?.orderId) return;
+    const hasOthers = pendingMyRequests.some(
+      (r) => r.orderId !== activeGroup.orderId
+    );
+    if (hasOthers) {
+      autoWithdrawOtherPendingRequests(user.uid, activeGroup.orderId);
+    }
+  }, [user?.uid, activeGroup?.orderId, pendingMyRequests]);
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setError("");
@@ -227,6 +268,11 @@ export default function App() {
   };
 
   const handleCreateOrder = async (input) => {
+    if (hasActiveOrderOrGroup || hasPendingRequests) {
+      throw new Error(
+        "Withdraw your pending requests or close your active order before creating a new one."
+      );
+    }
     await createOrder({
       user,
       profile,
@@ -237,6 +283,9 @@ export default function App() {
   };
 
   const handleSendJoinRequest = async ({ order, input }) => {
+    if (hasActiveOrderOrGroup) {
+      throw new Error("You are already in an active order or group.");
+    }
     await sendJoinRequest({ user, profile, order, input });
   };
 
@@ -372,8 +421,8 @@ export default function App() {
               locationState={locationState}
               onRequestLocation={requestLocation}
               orders={orders}
-              myRequests={myRequests}
-              incomingRequests={incomingRequests}
+              myRequests={visibleMyRequests}
+              incomingRequests={visibleIncomingRequests}
               hasActiveGroup={hasActiveOrderOrGroup}
               onSendJoinRequest={handleSendJoinRequest}
               onWithdrawRequest={withdrawJoinRequest}
@@ -394,8 +443,9 @@ export default function App() {
             locationState={locationState}
             onRequestLocation={requestLocation}
             hasActiveGroup={hasActiveOrderOrGroup}
+            hasPendingRequests={hasPendingRequests}
             onCreateOrder={handleCreateOrder}
-            onGoToGroup={() => setActiveTab("rooms")}
+            onGoToGroup={() => setActiveTab(activeGroup ? "rooms" : "request")}
             onClose={() => setActiveTab("request")}
           />
         )}
@@ -410,7 +460,7 @@ export default function App() {
               user={user}
               profile={profile}
               activeGroup={activeGroup}
-              incomingRequests={incomingRequests}
+              incomingRequests={visibleIncomingRequests}
               onRespondRequest={respondToJoinRequest}
               onCloseGroup={closeOrderAndGroup}
               onGoToNearby={() => setActiveTab("request")}

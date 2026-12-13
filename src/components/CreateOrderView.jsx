@@ -11,6 +11,7 @@ export default function CreateOrderView({
   locationState,
   onRequestLocation,
   hasActiveGroup,
+  hasPendingRequests,
   onCreateOrder,
   onGoToGroup,
   onClose,
@@ -79,17 +80,37 @@ export default function CreateOrderView({
   if (hasActiveGroup) {
     return (
       <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
-        <h2 className="text-lg font-medium">You already have an active group</h2>
+        <h2 className="text-lg font-medium">You already have an active order or group</h2>
         <p className="mt-1.5 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
-          Complete or close your current group before creating a new order.
+          Complete or close your current order/group before creating a new order.
         </p>
         <button
           type="button"
           onClick={onGoToGroup}
           className="mt-5 h-10 px-6 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-sm font-medium"
         >
-          Open active group
+          View active order / group
         </button>
+      </div>
+    );
+  }
+
+  if (hasPendingRequests) {
+    return (
+      <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
+        <h2 className="text-lg font-medium">You have pending join requests</h2>
+        <p className="mt-1.5 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
+          You cannot post a new order while you have pending requests on other orders. Withdraw them in the Request tab first.
+        </p>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-5 h-10 px-6 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-sm font-medium"
+          >
+            Go to Request tab
+          </button>
+        )}
       </div>
     );
   }
