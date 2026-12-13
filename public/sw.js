@@ -1,7 +1,5 @@
-const CACHE_NAME = 'ordernearme-v2';
+const CACHE_NAME = 'ordernearme-v3';
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -35,6 +33,14 @@ self.addEventListener('fetch', (event) => {
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/__/')
   ) {
+    return;
+  }
+
+  // Always fetch navigation/HTML fresh from network so new deploys take effect immediately
+  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match('/index.html'))
+    );
     return;
   }
 
