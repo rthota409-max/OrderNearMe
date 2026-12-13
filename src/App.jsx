@@ -46,10 +46,14 @@ import {
 } from "./services/ratingService";
 import {
   formatPlatformName,
+  formatScheduledDateTime,
   getRemainingAmount,
   getTargetAmount,
+  isBlockingActiveOrder,
   isGroupActive,
   isOrderActive,
+  isScheduledInsideLastHour,
+  isScheduledOrder,
 } from "./constants/platforms";
 import { isWithinRadius } from "./services/geo";
 import {
@@ -303,8 +307,7 @@ export default function App() {
       orders.find(
         (o) =>
           (o.creatorId === user.uid || o.ownerId === user.uid) &&
-          isOrderActive(o, nowMs) &&
-          o.status !== "matched"
+          isBlockingActiveOrder(o, nowMs)
       ) || null
     );
   }, [orders, user?.uid, nowMs]);
@@ -540,10 +543,18 @@ export default function App() {
         order.address || order.locationLabel || order.hostAddress || ""
       ).trim();
 
-      const title = `Live ${pLabel} cart nearby!`;
-      const body = `₹${remaining} needed for ₹${target} target · ${mins}m left${
-        locationLabel ? ` · ${locationLabel}` : ""
-      }`;
+      const title = isScheduledOrder(order)
+        ? `Scheduled ${pLabel} cart nearby!`
+        : `Live ${pLabel} cart nearby!`;
+      const body = isScheduledOrder(order)
+        ? `Scheduled ${pLabel} cart (${formatScheduledDateTime(
+            order.scheduledAt
+          )}) · ₹${remaining} needed for ₹${target} target${
+            locationLabel ? ` · ${locationLabel}` : ""
+          }`
+        : `₹${remaining} needed for ₹${target} target · ${mins}m left${
+            locationLabel ? ` · ${locationLabel}` : ""
+          }`;
 
       createNotification({
         docId: `nearby_${user.uid}_${order.id}`,
@@ -558,6 +569,61 @@ export default function App() {
     }
   }, [
     orders,
+    user?.uid,
+    profile?.profileCompleted,
+    profile?.notificationsEnabled,
+    profile?.nearbyAlertsEnabled,
+    locationState.coords,
+  ]);
+
+  // Scheduled order last-1-hour window opens reminder (Host & opted-in nearby users)
+  const seenSchedOpenIdsRef = useRef(new Set());
+  useEffect(() => {
+    if (!user?.uid || !profile?.profileCompleted) return;
+    for (const order of orders) {
+      if (!isOrderActive(order, nowMs) || order.status === "matched") continue;
+      if (!isScheduledInsideLastHour(order, nowMs)) continue;
+      if (seenSchedOpenIdsRef.current.has(order.id)) continue;
+
+      const hostUid = order.hostId || order.creatorId || order.ownerId;
+      const isHost = hostUid === user.uid;
+      if (!isHost) {
+        if (
+          profile.notificationsEnabled === false ||
+          profile.nearbyAlertsEnabled === false ||
+          !locationState.coords ||
+          !isWithinRadius(order, locationState.coords, 150)
+        ) {
+          continue;
+        }
+      }
+
+      seenSchedOpenIdsRef.current.add(order.id);
+      const pLabel = formatPlatformName(order.platform);
+      const whenStr = formatScheduledDateTime(order.scheduledAt);
+      const target = getTargetAmount(order);
+      const remaining = getRemainingAmount(order);
+      const locationLabel = String(
+        order.address || order.locationLabel || order.hostAddress || ""
+      ).trim();
+
+      createNotification({
+        docId: `sched_open_${user.uid}_${order.id}`,
+        recipientId: user.uid,
+        title: `Scheduled ${pLabel} order is now open for requests · 1h left`,
+        body: isHost
+          ? `Scheduled for ${whenStr} · Nearby users within 150m can now request to join.`
+          : `₹${remaining} needed for ₹${target} target (${whenStr})${
+              locationLabel ? ` · ${locationLabel}` : ""
+            }`,
+        type: "scheduled_open",
+        tag: `sched-open-${order.id}`,
+        deepLink: "/?tab=request",
+      });
+    }
+  }, [
+    orders,
+    nowMs,
     user?.uid,
     profile?.profileCompleted,
     profile?.notificationsEnabled,

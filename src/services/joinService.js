@@ -13,7 +13,13 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { formatPlatformName } from "../constants/platforms";
+import {
+  formatPlatformName,
+  formatScheduledDateTime,
+  formatScheduledOpenTime,
+  isScheduledBeforeWindow,
+  isScheduledOrder,
+} from "../constants/platforms";
 import { validateJoinInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
 import { fetchUserRatingSummary } from "./ratingService";
@@ -72,6 +78,11 @@ export async function sendJoinRequest({ user, profile, order, input }) {
   if (order.creatorId === user.uid || order.ownerId === user.uid) {
     throw new Error("You cannot join your own order.");
   }
+  if (isScheduledBeforeWindow(order, Date.now())) {
+    throw new Error(
+      `Join requests open 1 hour before (${formatScheduledOpenTime(order.scheduledAt)}).`
+    );
+  }
 
   const validation = validateJoinInput(input);
   if (!validation.valid) {
@@ -103,11 +114,15 @@ export async function sendJoinRequest({ user, profile, order, input }) {
   const ratingSummary = await fetchUserRatingSummary(user.uid);
   const ratingStr = ratingSummary.averageRating.toFixed(1);
 
+  const schedSuffix = isScheduledOrder(order)
+    ? ` (Scheduled: ${formatScheduledDateTime(order.scheduledAt)})`
+    : "";
+
   await createNotification({
     recipientId: order.ownerId || order.creatorId,
     senderId: user.uid,
     title: `New join request (₹${contributionAmount})`,
-    body: `${requesterName} (★ ${ratingStr}) wants to join your ${platformName} order.`,
+    body: `${requesterName} (★ ${ratingStr}) wants to join your ${platformName} order${schedSuffix}.`,
     type: "join_request",
     tag: `join-req-${order.id}`,
     deepLink: "/?tab=request",
@@ -166,6 +181,13 @@ export async function respondToJoinRequest({ req, decision }) {
       const orderSnap = await getDoc(doc(db, "orders", req.orderId));
       if (orderSnap.exists()) {
         const orderData = orderSnap.data();
+        if (isScheduledBeforeWindow(orderData, nowMs)) {
+          throw new Error(
+            `Cannot accept requests until 1 hour before (${formatScheduledOpenTime(
+              orderData.scheduledAt
+            )}).`
+          );
+        }
         const currentTotal =
           orderData.acceptedCartValue ?? orderData.currentCart ?? orderData.myAmount ?? 0;
         if (
@@ -246,11 +268,16 @@ export async function respondToJoinRequest({ req, decision }) {
 
   const platformName = formatPlatformName(req.platform);
   let hostName = "Host";
+  let schedSuffix = "";
   if (req.orderId) {
     try {
       const oSnap = await getDoc(doc(db, "orders", req.orderId));
       if (oSnap.exists()) {
-        hostName = oSnap.data()?.creatorName || "Host";
+        const oData = oSnap.data();
+        hostName = oData?.creatorName || "Host";
+        if (isScheduledOrder(oData)) {
+          schedSuffix = ` (${formatScheduledDateTime(oData.scheduledAt)})`;
+        }
       }
     } catch {
       // Ignore
@@ -262,7 +289,7 @@ export async function respondToJoinRequest({ req, decision }) {
     senderId: req.ownerId || req.creatorId || "",
     title:
       decision === "accepted"
-        ? `Request accepted · ${platformName}`
+        ? `Request accepted · ${platformName}${schedSuffix}`
         : "Join request declined",
     body:
       decision === "accepted"

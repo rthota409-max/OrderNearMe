@@ -14,9 +14,13 @@ import {
 import {
   canFormGroup,
   formatPlatformName,
+  formatScheduledDateTime,
+  formatScheduledOpenTime,
   getCurrentCartAmount,
   getRemainingAmount,
   getTargetAmount,
+  isScheduledBeforeWindow,
+  isScheduledOrder,
   MAX_EXTENSIONS,
   MAX_SEATS,
   PLATFORMS,
@@ -190,6 +194,10 @@ export default function OrderCard({
   const platformMeta = PLATFORMS.find((p) => p.id === order.platform);
   const memberCount = order.memberCount || 1;
   const hasGroupMembers = canFormGroup(memberCount);
+  const isScheduled = isScheduledOrder(order);
+  const beforeScheduledWindow = isScheduledBeforeWindow(order, nowMs);
+  const scheduledLabel = isScheduled ? formatScheduledDateTime(order.scheduledAt) : "";
+  const scheduledLockClose = isScheduled && hasGroupMembers && nowMs < order.scheduledAt;
   const targetCart = getTargetAmount(order);
   const acceptedCart = getCurrentCartAmount(order);
   const needed = getRemainingAmount(order);
@@ -314,12 +322,20 @@ export default function OrderCard({
           <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
             Meet &amp; Order
           </span>
+
+          {isScheduled && (
+            <span className="px-2.5 py-1 rounded-full border border-blue-200/80 bg-[#E8F0FE] text-xs font-semibold text-[#1967D2]">
+              Scheduled · {scheduledLabel}
+            </span>
+          )}
         </div>
 
-        <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-bold tabular-nums inline-flex items-center gap-1">
-          <Clock className="w-3.5 h-3.5" />
-          {formatCountdown(order.expiresAtMs, nowMs)}
-        </span>
+        {!(isScheduled && beforeScheduledWindow) && (
+          <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-bold tabular-nums inline-flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" />
+            {formatCountdown(order.expiresAtMs, nowMs)}
+          </span>
+        )}
       </div>
 
       {/* Creator Row: Avatar + Name + Rating + Gender + Address */}
@@ -545,7 +561,7 @@ export default function OrderCard({
           <div className="space-y-1.5">
             <button
               type="button"
-              disabled={!hasGroupMembers || busyAction === "form-group"}
+              disabled={!hasGroupMembers || scheduledLockClose || busyAction === "form-group"}
               onClick={() =>
                 runAction("form-group", () =>
                   onCloseAndFormGroup({
@@ -564,24 +580,30 @@ export default function OrderCard({
                   : "Close & Form Group"}
               </span>
             </button>
-            {!hasGroupMembers && (
+            {scheduledLockClose ? (
+              <p className="text-[11px] text-center text-[#1967D2] font-medium">
+                Available at scheduled time ({scheduledLabel})
+              </p>
+            ) : !hasGroupMembers ? (
               <p className="text-[11px] text-center text-[#94A3B8]">
                 Need at least 2 members to form a group. Use &ldquo;Order
                 alone&rdquo; if nobody joined.
               </p>
-            )}
+            ) : null}
           </div>
 
           {/* Secondary 4-button row: +5 Min | Share | Order alone | X */}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={extCount >= MAX_EXTENSIONS || busyAction === "extend"}
-              onClick={() => runAction("extend", () => onExtendTime(order))}
-              className="flex-1 h-9 px-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#475569] disabled:opacity-50"
-            >
-              +5 Min ({extCount}/{MAX_EXTENSIONS})
-            </button>
+            {!isScheduled && (
+              <button
+                type="button"
+                disabled={extCount >= MAX_EXTENSIONS || busyAction === "extend"}
+                onClick={() => runAction("extend", () => onExtendTime(order))}
+                className="flex-1 h-9 px-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#475569] disabled:opacity-50"
+              >
+                +5 Min ({extCount}/{MAX_EXTENSIONS})
+              </button>
+            )}
 
             <button
               type="button"
@@ -594,9 +616,11 @@ export default function OrderCard({
 
             <button
               type="button"
-              disabled={hasGroupMembers || busyAction === "alone"}
+              disabled={hasGroupMembers || scheduledLockClose || busyAction === "alone"}
               title={
-                hasGroupMembers
+                scheduledLockClose
+                  ? `Cannot close early before ${scheduledLabel}`
+                  : hasGroupMembers
                   ? "Cannot order alone after accepting members"
                   : "Close and order alone"
               }
@@ -609,9 +633,14 @@ export default function OrderCard({
             <button
               type="button"
               aria-label="Cancel order"
-              disabled={busyAction === "cancel"}
+              disabled={scheduledLockClose || busyAction === "cancel"}
+              title={
+                scheduledLockClose
+                  ? `Cannot cancel scheduled group before ${scheduledLabel}`
+                  : "Cancel order"
+              }
               onClick={() => handleClickCancelOrAlone("cancelled")}
-              className="w-9 h-9 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0 hover:bg-[#fecaca] disabled:opacity-50"
+              className="w-9 h-9 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0 hover:bg-[#fecaca] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <X className="w-4 h-4" />
             </button>
@@ -662,11 +691,15 @@ export default function OrderCard({
           ) : (
             <button
               type="button"
-              disabled={hasActiveGroup}
+              disabled={hasActiveGroup || beforeScheduledWindow}
               onClick={() => onOpenJoin(order)}
-              className="w-full h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed"
             >
-              {hasActiveGroup ? "Already in active group" : "Request to join"}
+              {beforeScheduledWindow
+                ? `Opens 1 hr before (${formatScheduledOpenTime(order.scheduledAt)})`
+                : hasActiveGroup
+                ? "Already in active group"
+                : "Request to join"}
             </button>
           )}
         </div>

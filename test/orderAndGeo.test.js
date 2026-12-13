@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 import {
   ACTIVE_GROUP_DURATION_MS,
   canFormGroup,
-  MAX_DISTANCE_METERS,
-  PLATFORM_IDS,
+  formatPlatformName,
+  getRemainingAmount,
+  isBlockingActiveOrder,
   isGroupActive,
   isOrderActive,
   isPastGroupHistory,
+  isScheduledBeforeWindow,
+  isScheduledInsideLastHour,
+  MAX_DISTANCE_METERS,
+  PLATFORM_IDS,
 } from "../src/constants/platforms.js";
 import { haversineMeters, isWithinRadius } from "../src/services/geo.js";
 import {
@@ -164,6 +169,7 @@ test("validateOrderInput rejects unsupported platforms and low amounts", () => {
   assert.deepEqual(valid.normalized, {
     orderType: "immediate",
     scheduledTime: "",
+    scheduledAt: null,
     platform: "blinkit",
     myAmount: 120,
     targetCart: 199,
@@ -172,6 +178,68 @@ test("validateOrderInput rejects unsupported platforms and low amounts", () => {
     deliveryFee: 25,
     note: "Gate 2",
   });
+});
+
+test("scheduled order helpers enforce 1h activation window and >2h concurrency exemption", () => {
+  const now = 1_700_000_000_000;
+  const in3Hours = {
+    orderType: "scheduled",
+    status: "scheduled",
+    scheduledAt: now + 3 * 60 * 60 * 1000,
+    expiresAtMs: now + 3 * 60 * 60 * 1000,
+  };
+  const in90Mins = {
+    orderType: "scheduled",
+    status: "scheduled",
+    scheduledAt: now + 90 * 60 * 1000,
+    expiresAtMs: now + 90 * 60 * 1000,
+  };
+  const in45Mins = {
+    orderType: "scheduled",
+    status: "scheduled",
+    scheduledAt: now + 45 * 60 * 1000,
+    expiresAtMs: now + 45 * 60 * 1000,
+  };
+
+  assert.equal(isScheduledBeforeWindow(in3Hours, now), true);
+  assert.equal(isScheduledInsideLastHour(in3Hours, now), false);
+  assert.equal(isBlockingActiveOrder(in3Hours, now), false);
+
+  assert.equal(isScheduledBeforeWindow(in90Mins, now), true);
+  assert.equal(isBlockingActiveOrder(in90Mins, now), true);
+
+  assert.equal(isScheduledBeforeWindow(in45Mins, now), false);
+  assert.equal(isScheduledInsideLastHour(in45Mins, now), true);
+  assert.equal(isBlockingActiveOrder(in45Mins, now), true);
+
+  assert.equal(
+    validateOrderInput({
+      orderType: "scheduled",
+      scheduledAt: now + 5 * 60 * 1000,
+      platform: "blinkit",
+      myAmount: 50,
+      targetCart: 199,
+      nowMs: now,
+    }).valid,
+    false
+  );
+  assert.equal(
+    validateOrderInput({
+      orderType: "scheduled",
+      scheduledAt: now + 2 * 60 * 60 * 1000,
+      platform: "instamart",
+      myAmount: 50,
+      targetCart: 199,
+      nowMs: now,
+    }).valid,
+    true
+  );
+
+  assert.equal(formatPlatformName("instamart"), "Swiggy Instamart");
+  assert.equal(
+    getRemainingAmount({ targetCart: 199, acceptedCartValue: 73 }),
+    126
+  );
 });
 
 test("validateJoinInput enforces minimum ₹15 contribution", () => {

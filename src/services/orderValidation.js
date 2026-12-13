@@ -2,12 +2,15 @@ import {
   MIN_CONTRIBUTION,
   ORDER_TYPES,
   PLATFORM_IDS,
+  SCHEDULED_MAX_ADVANCE_MS,
+  SCHEDULED_MIN_ADVANCE_MS,
   WAIT_DURATIONS,
 } from "../constants/platforms.js";
 
 export function validateOrderInput({
   orderType = "immediate",
   scheduledTime = "",
+  scheduledAt = null,
   platform,
   myAmount,
   targetCart,
@@ -15,11 +18,30 @@ export function validateOrderInput({
   waitMinutes = 15,
   deliveryFee = 0,
   note = "",
+  nowMs = Date.now(),
 }) {
   const normalizedType = ORDER_TYPES.includes(orderType) ? orderType : "immediate";
 
-  if (normalizedType === "scheduled" && !(scheduledTime || "").trim()) {
-    return { valid: false, error: "Please select a scheduled time." };
+  let parsedScheduledAt = null;
+  if (normalizedType === "scheduled") {
+    if (typeof scheduledAt === "number" && Number.isFinite(scheduledAt)) {
+      const diff = scheduledAt - nowMs;
+      if (diff < SCHEDULED_MIN_ADVANCE_MS) {
+        return {
+          valid: false,
+          error: "Scheduled time must be at least 15 minutes from now.",
+        };
+      }
+      if (diff > SCHEDULED_MAX_ADVANCE_MS) {
+        return {
+          valid: false,
+          error: "Scheduled time must be within the next 7 days.",
+        };
+      }
+      parsedScheduledAt = scheduledAt;
+    } else if (!(scheduledTime || "").trim()) {
+      return { valid: false, error: "Please select a scheduled date and time." };
+    }
   }
 
   if (!PLATFORM_IDS.includes(platform)) {
@@ -67,7 +89,8 @@ export function validateOrderInput({
     error: null,
     normalized: {
       orderType: normalizedType,
-      scheduledTime: normalizedType === "scheduled" ? scheduledTime.trim() : "",
+      scheduledTime: normalizedType === "scheduled" ? (scheduledTime || "").trim() : "",
+      scheduledAt: normalizedType === "scheduled" ? parsedScheduledAt : null,
       platform,
       myAmount: Math.round(parsedMyAmount),
       targetCart: Math.round(parsedTargetCart),

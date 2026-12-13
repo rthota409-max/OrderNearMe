@@ -3,9 +3,24 @@ import { MapPin, X } from "lucide-react";
 import {
   MIN_CONTRIBUTION,
   PLATFORMS,
+  SCHEDULED_MAX_ADVANCE_MS,
+  SCHEDULED_MIN_ADVANCE_MS,
   WAIT_DURATIONS,
 } from "../constants/platforms";
 import { validateOrderInput } from "../services/orderValidation";
+
+function toLocalDateStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function toLocalTimeStr(d) {
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
 
 export default function CreateOrderView({
   locationState,
@@ -17,7 +32,9 @@ export default function CreateOrderView({
   onClose,
 }) {
   const [orderType, setOrderType] = useState("immediate");
-  const [scheduledTime, setScheduledTime] = useState("");
+  const defaultSched = useMemo(() => new Date(Date.now() + 2 * 60 * 60 * 1000), []);
+  const [scheduledDate, setScheduledDate] = useState(() => toLocalDateStr(defaultSched));
+  const [scheduledTime, setScheduledTime] = useState(() => toLocalTimeStr(defaultSched));
   const [platform, setPlatform] = useState("blinkit");
   const [myAmount, setMyAmount] = useState("");
   const [targetCart, setTargetCart] = useState("199");
@@ -63,11 +80,31 @@ export default function CreateOrderView({
     return "";
   }, [isMyAmountLow, isCartComparisonInvalid, isMaxCapInvalid]);
 
+  const scheduledAt = useMemo(() => {
+    if (orderType !== "scheduled" || !scheduledDate || !scheduledTime) return null;
+    const ms = new Date(`${scheduledDate}T${scheduledTime}`).getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }, [orderType, scheduledDate, scheduledTime]);
+
+  const inlineScheduledError = useMemo(() => {
+    if (orderType !== "scheduled") return "";
+    if (!scheduledAt) return "Please select a valid date and time.";
+    const diff = scheduledAt - Date.now();
+    if (diff < SCHEDULED_MIN_ADVANCE_MS) {
+      return "Scheduled time must be at least 15 minutes from now.";
+    }
+    if (diff > SCHEDULED_MAX_ADVANCE_MS) {
+      return "Scheduled time must be within the next 7 days.";
+    }
+    return "";
+  }, [orderType, scheduledAt]);
+
   const liveValidation = useMemo(
     () =>
       validateOrderInput({
         orderType,
         scheduledTime,
+        scheduledAt,
         platform,
         myAmount,
         targetCart,
@@ -75,7 +112,7 @@ export default function CreateOrderView({
         waitMinutes,
         note,
       }),
-    [orderType, scheduledTime, platform, myAmount, targetCart, maxCap, waitMinutes, note]
+    [orderType, scheduledTime, scheduledAt, platform, myAmount, targetCart, maxCap, waitMinutes, note]
   );
 
   if (hasActiveGroup) {
@@ -144,6 +181,7 @@ export default function CreateOrderView({
     const check = validateOrderInput({
       orderType,
       scheduledTime,
+      scheduledAt,
       platform,
       myAmount,
       targetCart,
@@ -161,6 +199,7 @@ export default function CreateOrderView({
       await onCreateOrder({
         orderType,
         scheduledTime,
+        scheduledAt,
         platform,
         myAmount,
         targetCart,
@@ -236,17 +275,50 @@ export default function CreateOrderView({
         </div>
 
         {orderType === "scheduled" && (
-          <div>
-            <label className="block text-xs font-medium text-[#475569] mb-1.5">
-              Scheduled Time *
-            </label>
-            <input
-              type="time"
-              value={scheduledTime}
-              onChange={(e) => setScheduledTime(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
-              required
-            />
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  Date *
+                </label>
+                <input
+                  type="date"
+                  min={toLocalDateStr(new Date())}
+                  max={toLocalDateStr(new Date(Date.now() + SCHEDULED_MAX_ADVANCE_MS))}
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className={`w-full h-11 px-3 rounded-xl border bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none ${
+                    inlineScheduledError
+                      ? "border-[#DC2626] focus:border-[#DC2626]"
+                      : "border-slate-200 focus:border-[#1A73E8]"
+                  }`}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  Time *
+                </label>
+                <input
+                  type="time"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                  className={`w-full h-11 px-3 rounded-xl border bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none ${
+                    inlineScheduledError
+                      ? "border-[#DC2626] focus:border-[#DC2626]"
+                      : "border-slate-200 focus:border-[#1A73E8]"
+                  }`}
+                  required
+                />
+              </div>
+            </div>
+            {inlineScheduledError && (
+              <p className="text-xs text-[#DC2626]">{inlineScheduledError}</p>
+            )}
+            <p className="text-[11px] text-[#64748B]">
+              Requests and countdown timer open automatically 1 hour before scheduled time.
+            </p>
           </div>
         )}
 
@@ -337,30 +409,32 @@ export default function CreateOrderView({
           )}
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#475569] mb-1.5">
-            Wait Duration
-          </label>
-          <div className="grid grid-cols-4 gap-2">
-            {WAIT_DURATIONS.map((mins) => {
-              const selected = waitMinutes === mins;
-              return (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => setWaitMinutes(mins)}
-                  className={`h-9 rounded-full border text-xs font-medium transition-colors ${
-                    selected
-                      ? "border-[#1A73E8] bg-[#1A73E8] text-white shadow-sm"
-                      : "border-slate-200 bg-white text-[#475569] hover:bg-[#F8FAFC]"
-                  }`}
-                >
-                  {mins}m
-                </button>
-              );
-            })}
+        {orderType === "immediate" && (
+          <div>
+            <label className="block text-xs font-medium text-[#475569] mb-1.5">
+              Wait Duration
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {WAIT_DURATIONS.map((mins) => {
+                const selected = waitMinutes === mins;
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => setWaitMinutes(mins)}
+                    className={`h-9 rounded-full border text-xs font-medium transition-colors ${
+                      selected
+                        ? "border-[#1A73E8] bg-[#1A73E8] text-white shadow-sm"
+                        : "border-slate-200 bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                    }`}
+                  >
+                    {mins}m
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <label className="block text-xs font-medium text-[#475569] mb-1.5">

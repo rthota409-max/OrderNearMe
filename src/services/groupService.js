@@ -11,7 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import { formatPlatformName } from "../constants/platforms";
+import { formatPlatformName, isScheduledOrder } from "../constants/platforms";
 import { createNotification } from "./notificationService";
 
 export function subscribeMyGroups(uid, callback) {
@@ -184,6 +184,17 @@ export async function updateGroupOrderStage({
   hostName = "Host",
 }) {
   if (!groupId || !stage) return;
+  const groupSnap = await getDoc(doc(db, "groups", groupId));
+  if (groupSnap.exists()) {
+    const gData = groupSnap.data();
+    if (
+      isScheduledOrder(gData) &&
+      (gData.memberIds?.length || 1) >= 2 &&
+      Date.now() < gData.scheduledAt
+    ) {
+      throw new Error("Ordering stages unlock at the scheduled time.");
+    }
+  }
   await updateDoc(doc(db, "groups", groupId), {
     orderStage: stage,
     orderStageUpdatedAtMs: Date.now(),

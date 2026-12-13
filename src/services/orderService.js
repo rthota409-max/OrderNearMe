@@ -17,6 +17,8 @@ import {
   canFormGroup,
   EXTENSION_MS,
   formatPlatformName,
+  formatScheduledDateTime,
+  isScheduledOrder,
   MAX_EXTENSIONS,
 } from "../constants/platforms";
 import { validateOrderInput } from "./orderValidation";
@@ -54,6 +56,7 @@ export async function createOrder({ user, profile, coords, input }) {
   const {
     orderType,
     scheduledTime,
+    scheduledAt,
     platform,
     myAmount,
     targetCart,
@@ -63,7 +66,10 @@ export async function createOrder({ user, profile, coords, input }) {
     note,
   } = validation.normalized;
   const nowMs = Date.now();
-  const expiresAtMs = nowMs + waitMinutes * 60 * 1000;
+  const expiresAtMs =
+    orderType === "scheduled" && typeof scheduledAt === "number"
+      ? scheduledAt
+      : nowMs + waitMinutes * 60 * 1000;
 
   const orderRef = doc(collection(db, "orders"));
   const groupRef = doc(collection(db, "groups"));
@@ -76,6 +82,7 @@ export async function createOrder({ user, profile, coords, input }) {
     hostGender: profile?.gender || "",
     orderType,
     scheduledTime,
+    scheduledAt: orderType === "scheduled" ? scheduledAt : null,
     platform,
     myAmount,
     currentCart: myAmount,
@@ -106,6 +113,7 @@ export async function createOrder({ user, profile, coords, input }) {
     creatorName: profile?.name || user.displayName || "User",
     orderType,
     scheduledTime,
+    scheduledAt: orderType === "scheduled" ? scheduledAt : null,
     platform,
     deliveryFee,
     targetCart,
@@ -175,7 +183,12 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
   }
 }
 
-export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
+export async function closeAndFormGroup({
+  orderId,
+  groupId,
+  memberCount,
+  allowScheduledExpiry = false,
+}) {
   const nowMs = Date.now();
 
   let orderData = null;
@@ -192,6 +205,18 @@ export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
     } catch {
       // Fall back to passed memberCount
     }
+  }
+
+  if (
+    orderData &&
+    isScheduledOrder(orderData) &&
+    resolvedMemberCount >= 2 &&
+    nowMs < orderData.scheduledAt &&
+    !allowScheduledExpiry
+  ) {
+    throw new Error(
+      `Scheduled for ${formatScheduledDateTime(orderData.scheduledAt)} — cannot close or lock early with 2+ members.`
+    );
   }
 
   if (!canFormGroup(resolvedMemberCount)) {
@@ -300,6 +325,15 @@ export async function cancelOrderWithNotifications({
 }) {
   if (!order?.id) return;
   const nowMs = Date.now();
+  if (
+    isScheduledOrder(order) &&
+    (order.memberCount || 1) >= 2 &&
+    nowMs < order.scheduledAt
+  ) {
+    throw new Error(
+      `Scheduled for ${formatScheduledDateTime(order.scheduledAt)} — cannot cancel early with 2+ members.`
+    );
+  }
   const platformName = formatPlatformName(order.platform);
   const reasonLabel = [reason, note].filter(Boolean).join(" — ");
   const reasonSuffix = reasonLabel ? ` (Reason: ${reasonLabel})` : "";
@@ -477,17 +511,31 @@ export async function handleOrderTimerExpiry({ order, pendingRequests = [] }) {
       orderId: order.id,
       groupId: order.groupId,
       memberCount,
+      allowScheduledExpiry: true,
     });
     const acceptedIds = Array.isArray(order.acceptedRequesterIds)
       ? order.acceptedRequesterIds
       : [];
+    const hostUid = order.creatorId || order.ownerId;
+    const isSched = isScheduledOrder(order);
+    const lockTargets = isSched
+      ? Array.from(new Set([hostUid, ...acceptedIds].filter(Boolean)))
+      : acceptedIds;
+
     await Promise.all([
-      ...acceptedIds.map((uid) =>
+      ...lockTargets.map((uid) =>
         createNotification({
           recipientId: uid,
-          title: "Group locked & active",
-          body: `Wait timer ended — your ${platformName} group is now locked for 30 minutes.`,
-          type: "group_locked",
+          title: isSched
+            ? `It's time! ${platformName} order ready`
+            : "Group locked & active",
+          body: isSched
+            ? `It's time! Your scheduled ${platformName} order is ready to place.`
+            : `Wait timer ended — your ${platformName} group is now locked for 30 minutes.`,
+          type: isSched ? "scheduled_ready" : "group_locked",
+          tag: isSched ? `sched-ready-${order.id}` : `locked-${order.id}`,
+          deepLink: order.groupId ? `/?room=${order.groupId}` : "/?tab=rooms",
+          groupId: order.groupId || "",
         })
       ),
       ...orderPending.map(async (r) => {

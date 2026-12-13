@@ -15,7 +15,13 @@ import {
 } from "lucide-react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { formatPlatformName, PLATFORMS, isGroupActive } from "../constants/platforms";
+import {
+  formatPlatformName,
+  formatScheduledDateTime,
+  isGroupActive,
+  isScheduledOrder,
+  PLATFORMS,
+} from "../constants/platforms";
 import {
   saveGroupBillSplit,
   sendGroupMessage,
@@ -209,6 +215,12 @@ export default function ActiveGroupView({
     1,
     members.length || activeGroup.memberIds?.length || 1
   );
+  const isScheduled = isScheduledOrder(activeGroup);
+  const scheduledLabel = isScheduled
+    ? formatScheduledDateTime(activeGroup.scheduledAt)
+    : "";
+  const isScheduledPreTime =
+    isScheduled && memberCount >= 2 && nowMs < activeGroup.scheduledAt;
 
   const pendingForThisGroup = incomingRequests.filter(
     (r) => r.status === "pending" && r.orderId === activeGroup.orderId
@@ -245,7 +257,7 @@ export default function ActiveGroupView({
   };
 
   const handleLockClick = async () => {
-    if (!onLockGroup) return;
+    if (!onLockGroup || isScheduledPreTime) return;
     setLocking(true);
     try {
       await onLockGroup({
@@ -272,7 +284,13 @@ export default function ActiveGroupView({
   };
 
   const handleStageClick = async (stage) => {
-    if (!isCreator || !stillActive || !isGroupLocked || activeGroup.orderStage === stage) {
+    if (
+      !isCreator ||
+      !stillActive ||
+      !isGroupLocked ||
+      isScheduledPreTime ||
+      activeGroup.orderStage === stage
+    ) {
       return;
     }
     setUpdatingStage(true);
@@ -289,7 +307,7 @@ export default function ActiveGroupView({
   };
 
   const handleOpenSplitModal = () => {
-    if (!isGroupLocked) return;
+    if (!isGroupLocked || isScheduledPreTime) return;
     const initialCarts = {};
     for (const m of members) {
       initialCarts[m.uid] = String(Number(m.amount) || 0);
@@ -458,6 +476,11 @@ export default function ActiveGroupView({
                 >
                   {platformMeta?.name || activeGroup.platform}
                 </span>
+                {isScheduled && (
+                  <span className="px-2.5 py-0.5 rounded-full border border-blue-200/80 bg-[#E8F0FE] text-[#1967D2] text-[11px] font-semibold">
+                    Scheduled · {scheduledLabel}
+                  </span>
+                )}
                 {activeGroup.orderStage && (
                   <span className="px-2.5 py-0.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[11px] font-semibold">
                     {activeGroup.orderStage}
@@ -489,8 +512,8 @@ export default function ActiveGroupView({
               <button
                 type="button"
                 onClick={() => setShowCloseConfirm(true)}
-                disabled={closing}
-                className="h-9 px-4 rounded-full bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#16A34A] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 self-start sm:self-auto"
+                disabled={closing || isScheduledPreTime}
+                className="h-9 px-4 rounded-full bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#16A34A] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Complete &amp; close</span>
@@ -499,8 +522,8 @@ export default function ActiveGroupView({
               <button
                 type="button"
                 onClick={handleLockClick}
-                disabled={locking}
-                className="h-9 px-4 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 disabled:opacity-60 self-start sm:self-auto"
+                disabled={locking || isScheduledPreTime}
+                className="h-9 px-4 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed self-start sm:self-auto"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>{locking ? "Locking..." : "Lock & Form Group"}</span>
@@ -545,7 +568,7 @@ export default function ActiveGroupView({
                   <button
                     key={stage}
                     type="button"
-                    disabled={!isGroupLocked || updatingStage}
+                    disabled={!isGroupLocked || isScheduledPreTime || updatingStage}
                     onClick={() => handleStageClick(stage)}
                     className={`h-7 px-3 rounded-full border text-[11px] font-medium transition-colors ${
                       active
@@ -558,11 +581,15 @@ export default function ActiveGroupView({
                 );
               })}
             </div>
-            {!isGroupLocked && (
+            {isScheduledPreTime ? (
+              <p className="text-[11px] font-medium text-[#1967D2] bg-[#E8F0FE]/70 rounded-xl px-3 py-1.5">
+                Scheduled for {scheduledLabel} — chat is open, ordering unlocks at the scheduled time.
+              </p>
+            ) : !isGroupLocked ? (
               <p className="text-[11px] text-[#64748B]">
                 Lock the group first before placing the order or splitting the bill.
               </p>
-            )}
+            ) : null}
           </div>
         )}
       </div>
@@ -631,9 +658,11 @@ export default function ActiveGroupView({
           {isCreator && stillActive && (
             <button
               type="button"
-              disabled={!isGroupLocked}
+              disabled={!isGroupLocked || isScheduledPreTime}
               title={
-                isGroupLocked
+                isScheduledPreTime
+                  ? `Ordering unlocks at ${scheduledLabel}`
+                  : isGroupLocked
                   ? "Calculate proportional bill split"
                   : "Lock the group first before splitting the bill"
               }

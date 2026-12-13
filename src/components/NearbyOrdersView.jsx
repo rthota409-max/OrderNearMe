@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { MapPin, ArrowRight, X, Radar } from "lucide-react";
 import {
   MAX_DISTANCE_METERS,
@@ -44,7 +44,12 @@ export default function NearbyOrdersView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const nowMs = Date.now();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const allNearbyActiveOrders = useMemo(() => {
     if (locationState.status !== "granted" || !locationState.coords) return [];
