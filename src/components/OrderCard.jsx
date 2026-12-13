@@ -61,7 +61,7 @@ export default function OrderCard({
   const [actionError, setActionError] = useState("");
 
   // Confirmation modals
-  const [cancelModalMode, setCancelModalMode] = useState(null); // null | "cancelled" | "ordered_alone"
+  const [cancelModalMode, setCancelModalMode] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelNote, setCancelNote] = useState("");
   const [memberToRemove, setMemberToRemove] = useState(null);
@@ -93,13 +93,7 @@ export default function OrderCard({
       expiredTriggeredRef.current = true;
       onOrderExpired({ order, pendingRequests });
     }
-  }, [
-    isCreator,
-    nowMs,
-    order,
-    pendingRequests,
-    onOrderExpired,
-  ]);
+  }, [isCreator, nowMs, order, pendingRequests, onOrderExpired]);
 
   useEffect(() => {
     let active = true;
@@ -249,30 +243,30 @@ export default function OrderCard({
   };
 
   return (
-    <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 sm:p-5 space-y-4">
+    <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm hover:shadow-md transition-shadow p-5 sm:p-6 space-y-4">
       {/* Top Row: Platform + Seats + Mode | Countdown */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span
-            className="px-3 py-1 rounded-full text-xs font-semibold"
+            className="px-3 py-1 rounded-full text-xs font-semibold shadow-sm"
             style={{
-              backgroundColor: platformMeta?.accent || "#1a73e8",
+              backgroundColor: platformMeta?.accent || "#1A73E8",
               color: platformMeta?.text || "#ffffff",
             }}
           >
             {platformMeta?.name || order.platform}
           </span>
 
-          <span className="px-2.5 py-1 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+          <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-medium text-[#475569]">
             Seats {memberCount}/{MAX_SEATS}
           </span>
 
-          <span className="px-2.5 py-1 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+          <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-medium text-[#475569]">
             Meet &amp; Order
           </span>
         </div>
 
-        <span className="px-2.5 py-1 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#1a73e8] dark:text-[#8ab4f8] inline-flex items-center gap-1">
+        <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-semibold inline-flex items-center gap-1">
           <Clock className="w-3.5 h-3.5" />
           {formatCountdown(order.expiresAtMs, nowMs)}
         </span>
@@ -280,73 +274,73 @@ export default function OrderCard({
 
       {/* Creator Row: Avatar + Name + Rating + Gender + Address */}
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] flex items-center justify-center font-semibold text-sm shrink-0">
+        <div className="w-10 h-10 rounded-full bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center font-semibold text-sm shrink-0">
           {avatarLetter}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm sm:text-base font-medium truncate">
+            <p className="text-sm sm:text-base font-semibold text-[#0F172A] truncate">
               {order.creatorName}
             </p>
             <UserRatingBadge uid={hostUid} />
             {(order.hostGender || order.creatorGender || fallbackHostGender) && (
-              <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+              <span className="px-2 py-0.5 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-[11px] font-medium text-[#475569]">
                 {order.hostGender || order.creatorGender || fallbackHostGender}
               </span>
             )}
           </div>
-          <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] flex items-center gap-1 truncate mt-0.5">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
+          <p className="text-xs text-[#475569] flex items-center gap-1 truncate mt-0.5">
+            <MapPin className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
             <span className="truncate">{order.creatorAddress}</span>
             {typeof order.distanceMeters === "number" && (
-              <span className="shrink-0">· {order.distanceMeters}m away</span>
+              <span className="shrink-0 text-[#94A3B8]">· {order.distanceMeters}m away</span>
             )}
           </p>
         </div>
       </div>
 
       {/* Cart Progress Box: Target | Needed / Progress / Current Cart */}
-      <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] p-3.5 space-y-2.5">
+      <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/80 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between text-xs sm:text-sm">
-          <span className="text-[#5f6368] dark:text-[#9aa0a6]">
+          <span className="text-[#475569]">
             Target:{" "}
-            <strong className="font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">
+            <strong className="font-semibold text-[#0F172A]">
               ₹{targetCart}
             </strong>
           </span>
-          <span className="font-medium text-[#188038] dark:text-[#81c995]">
+          <span className="font-semibold text-[#16A34A]">
             {needed > 0 ? `₹${needed} needed` : "Target reached"}
           </span>
         </div>
 
-        <div className="h-2 w-full rounded-full bg-[#e8eaed] dark:bg-[#282a2c] overflow-hidden">
+        <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8] transition-all"
+            className="h-full rounded-full bg-[#1A73E8] transition-all"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-[#5f6368] dark:text-[#9aa0a6]">
+        <div className="flex items-center justify-between text-xs text-[#475569]">
           <span>
             Current Cart:{" "}
-            <strong className="font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">
+            <strong className="font-semibold text-[#0F172A]">
               ₹{acceptedCart}
             </strong>
           </span>
           {typeof order.maxCap === "number" && (
-            <span>Max Cap: ₹{order.maxCap}</span>
+            <span className="text-[#94A3B8]">Max Cap: ₹{order.maxCap}</span>
           )}
         </div>
       </div>
 
       {order.note && (
-        <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] px-1">
+        <p className="text-xs text-[#475569] px-1">
           {order.note}
         </p>
       )}
 
       {actionError && (
-        <div className="rounded-xl bg-[#fce8e6] dark:bg-[#5c2b29] px-3 py-2 text-xs text-[#c5221f] dark:text-[#f28b82]">
+        <div className="rounded-xl bg-[#FEE2E2] px-3 py-2 text-xs text-[#DC2626]">
           {actionError}
         </div>
       )}
@@ -357,7 +351,7 @@ export default function OrderCard({
           {/* Accepted Members Section */}
           {acceptedJoiners.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">
+              <p className="text-xs font-semibold text-[#0F172A]">
                 Accepted Members ({acceptedJoiners.length})
               </p>
               {acceptedJoiners.map((member) => {
@@ -365,25 +359,25 @@ export default function OrderCard({
                 return (
                   <div
                     key={member.uid}
-                    className="rounded-xl border border-[#c4eed0] dark:border-[#1e4620] bg-white dark:bg-[#131314] p-3 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-[#16A34A]/25 bg-[#DCFCE7]/40 p-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-xs sm:text-sm font-medium truncate">
+                        <p className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
                           {member.name}
                         </p>
                         <UserRatingBadge uid={member.uid} />
                         {gender && (
-                          <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                          <span className="px-2 py-0.5 rounded-full border border-slate-200/80 bg-white text-[10px] font-medium text-[#475569]">
                             {gender}
                           </span>
                         )}
-                        <span className="text-xs sm:text-sm font-medium text-[#188038] dark:text-[#81c995]">
+                        <span className="text-xs sm:text-sm font-semibold text-[#16A34A]">
                           · ₹{member.amount}
                         </span>
                       </div>
                       {(member.address || member.itemNote) && (
-                        <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                        <p className="text-xs text-[#475569] truncate">
                           {member.address}
                           {member.itemNote ? ` · ${member.itemNote}` : ""}
                         </p>
@@ -393,7 +387,7 @@ export default function OrderCard({
                     <button
                       type="button"
                       onClick={() => setMemberToRemove(member)}
-                      className="h-8 px-3 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6] dark:hover:bg-[#5c2b29] inline-flex items-center gap-1 shrink-0"
+                      className="h-8 px-3 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2] inline-flex items-center gap-1 shrink-0"
                     >
                       <UserMinus className="w-3.5 h-3.5" />
                       <span>Remove</span>
@@ -406,13 +400,13 @@ export default function OrderCard({
 
           {/* Pending Requests Section */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">
+            <p className="text-xs font-semibold text-[#0F172A]">
               Pending Requests
               {pendingRequests.length > 0 ? ` (${pendingRequests.length})` : ""}
             </p>
 
             {pendingRequests.length === 0 ? (
-              <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
+              <p className="text-xs text-[#94A3B8]">
                 No pending requests yet.
               </p>
             ) : (
@@ -428,31 +422,31 @@ export default function OrderCard({
                 return (
                   <div
                     key={req.id}
-                    className="rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-xs sm:text-sm font-medium truncate">
+                        <p className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
                           {req.requesterName}
                         </p>
                         <UserRatingBadge uid={req.requesterId} />
                         {(req.requesterGender ||
                           fallbackReqGenders[req.requesterId]) && (
-                          <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                          <span className="px-2 py-0.5 rounded-full border border-slate-200/80 bg-white text-[10px] font-medium text-[#475569]">
                             {req.requesterGender ||
                               fallbackReqGenders[req.requesterId]}
                           </span>
                         )}
-                        <span className="text-xs sm:text-sm font-medium text-[#1a73e8] dark:text-[#8ab4f8]">
+                        <span className="text-xs sm:text-sm font-semibold text-[#1A73E8]">
                           · ₹{req.contributionAmount}
                         </span>
                       </div>
-                      <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                      <p className="text-xs text-[#475569] truncate">
                         {req.requesterAddress}
                         {req.itemNote ? ` · ${req.itemNote}` : ""}
                       </p>
                       {exceedsMaxCap && (
-                        <p className="text-[11px] text-[#d93025] dark:text-[#f28b82] mt-0.5">
+                        <p className="text-[11px] text-[#DC2626] mt-0.5">
                           Exceeds Max Cap (₹{remainingCap} remaining)
                         </p>
                       )}
@@ -467,7 +461,7 @@ export default function OrderCard({
                             onRespondRequest({ req, decision: "rejected" })
                           )
                         }
-                        className="h-8 px-3 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6] dark:hover:bg-[#5c2b29] inline-flex items-center gap-1"
+                        className="h-8 px-3 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2] inline-flex items-center gap-1"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>Decline</span>
@@ -482,7 +476,7 @@ export default function OrderCard({
                             onRespondRequest({ req, decision: "accepted" })
                           )
                         }
-                        className="h-8 px-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium inline-flex items-center gap-1 disabled:opacity-45 disabled:cursor-not-allowed"
+                        className="h-8 px-3 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm inline-flex items-center gap-1 disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Accept</span>
@@ -508,7 +502,7 @@ export default function OrderCard({
                   })
                 )
               }
-              className="w-full h-11 rounded-full bg-[#188038] hover:bg-[#137333] dark:bg-[#81c995] dark:text-[#042f13] text-white text-sm font-medium inline-flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed"
+              className="w-full h-11 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-medium shadow-sm inline-flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <CheckCheck className="w-4 h-4" />
               <span>
@@ -518,7 +512,7 @@ export default function OrderCard({
               </span>
             </button>
             {!hasGroupMembers && (
-              <p className="text-[11px] text-center text-[#5f6368] dark:text-[#9aa0a6]">
+              <p className="text-[11px] text-center text-[#94A3B8]">
                 Need at least 2 members to form a group. Use &ldquo;Order
                 alone&rdquo; if nobody joined.
               </p>
@@ -531,7 +525,7 @@ export default function OrderCard({
               type="button"
               disabled={extCount >= MAX_EXTENSIONS || busyAction === "extend"}
               onClick={() => runAction("extend", () => onExtendTime(order))}
-              className="flex-1 h-9 px-2 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium disabled:opacity-50"
+              className="flex-1 h-9 px-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#475569] disabled:opacity-50"
             >
               +5 Min ({extCount}/{MAX_EXTENSIONS})
             </button>
@@ -539,7 +533,7 @@ export default function OrderCard({
             <button
               type="button"
               onClick={handleShare}
-              className="flex-1 h-9 px-2 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium inline-flex items-center justify-center gap-1"
+              className="flex-1 h-9 px-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#475569] inline-flex items-center justify-center gap-1"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>{copied ? "Copied!" : "Share"}</span>
@@ -554,7 +548,7 @@ export default function OrderCard({
                   : "Close and order alone"
               }
               onClick={() => handleClickCancelOrAlone("ordered_alone")}
-              className="flex-1 h-9 px-2 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex-1 h-9 px-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#475569] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Order alone
             </button>
@@ -564,7 +558,7 @@ export default function OrderCard({
               aria-label="Cancel order"
               disabled={busyAction === "cancel"}
               onClick={() => handleClickCancelOrAlone("cancelled")}
-              className="w-9 h-9 rounded-full bg-[#fce8e6] dark:bg-[#5c2b29] text-[#c5221f] dark:text-[#f28b82] flex items-center justify-center shrink-0 hover:opacity-90 disabled:opacity-50"
+              className="w-9 h-9 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0 hover:bg-[#fecaca] disabled:opacity-50"
             >
               <X className="w-4 h-4" />
             </button>
@@ -575,7 +569,7 @@ export default function OrderCard({
         <div className="pt-1 space-y-2.5">
           {isAcceptedMember ? (
             <>
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#e6f4ea] dark:bg-[#1e4620] text-[#137333] dark:text-[#81c995] text-xs font-medium">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#DCFCE7] text-[#16A34A] text-xs font-semibold">
                 <span>Joined · Accepted ✓</span>
                 {myJoinedAmount > 0 && <span>Your cart: ₹{myJoinedAmount}</span>}
               </div>
@@ -584,7 +578,7 @@ export default function OrderCard({
                 <button
                   type="button"
                   onClick={onOpenGroup}
-                  className="flex-1 h-10 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm inline-flex items-center justify-center gap-1.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>Open Group Chat</span>
@@ -592,7 +586,7 @@ export default function OrderCard({
                 <button
                   type="button"
                   onClick={() => setShowLeaveConfirm(true)}
-                  className="h-10 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6] dark:hover:bg-[#5c2b29] inline-flex items-center gap-1.5"
+                  className="h-10 px-4 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2] inline-flex items-center gap-1.5"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Leave Order</span>
@@ -606,7 +600,7 @@ export default function OrderCard({
               onClick={() =>
                 runAction("withdraw", () => onWithdraw(myPendingRequest.id))
               }
-              className="w-full h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6] dark:hover:bg-[#5c2b29]"
+              className="w-full h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2]"
             >
               {busyAction === "withdraw"
                 ? "Withdrawing..."
@@ -617,7 +611,7 @@ export default function OrderCard({
               type="button"
               disabled={hasActiveGroup}
               onClick={() => onOpenJoin(order)}
-              className="w-full h-10 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {hasActiveGroup ? "Already in active group" : "Request to join"}
             </button>
@@ -627,15 +621,15 @@ export default function OrderCard({
 
       {/* Cancel Order / Group Confirmation Modal */}
       {cancelModalMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-[410px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[410px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-xl space-y-4">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="w-5 h-5 text-[#d93025] dark:text-[#f28b82] shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-base font-medium">
+                <h3 className="text-base font-semibold text-[#0F172A]">
                   {memberCount >= 2 ? "Cancel group order?" : "Cancel order?"}
                 </h3>
-                <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] mt-1">
+                <p className="text-xs text-[#475569] mt-1">
                   {memberCount >= 2
                     ? `${acceptedJoinersCount} member(s) have already joined this order (₹${acceptedJoinersCart}). Cancelling will dissolve the group and notify all members.`
                     : `${pendingRequests.length} pending request(s) will be cancelled and notified.`}
@@ -655,8 +649,8 @@ export default function OrderCard({
                         onClick={() => setCancelReason(reason)}
                         className={`px-3 py-1 rounded-full border text-xs font-medium ${
                           selected
-                            ? "border-[#d93025] bg-[#fce8e6] text-[#c5221f] dark:border-[#f28b82] dark:bg-[#5c2b29] dark:text-[#f28b82]"
-                            : "border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-[#5f6368] dark:text-[#9aa0a6]"
+                            ? "border-[#DC2626] bg-[#FEE2E2] text-[#DC2626]"
+                            : "border-slate-200 bg-[#F8FAFC] text-[#475569]"
                         }`}
                       >
                         {reason}
@@ -669,7 +663,7 @@ export default function OrderCard({
                   value={cancelNote}
                   onChange={(e) => setCancelNote(e.target.value)}
                   placeholder="Optional note for members..."
-                  className="w-full h-10 px-3 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-xs focus:outline-none focus:border-[#1a73e8]"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-[#F8FAFC] text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1A73E8]"
                 />
               </div>
             )}
@@ -678,7 +672,7 @@ export default function OrderCard({
               <button
                 type="button"
                 onClick={() => setCancelModalMode(null)}
-                className="flex-1 h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                className="flex-1 h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
               >
                 Keep order
               </button>
@@ -686,7 +680,7 @@ export default function OrderCard({
                 type="button"
                 disabled={busyAction === "cancel" || busyAction === "alone"}
                 onClick={handleConfirmCancelModal}
-                className="flex-1 h-10 rounded-full bg-[#d93025] hover:bg-[#b3261e] text-white text-xs font-medium disabled:opacity-60"
+                className="flex-1 h-10 rounded-full bg-[#DC2626] hover:bg-[#b91c1c] text-white text-xs font-medium disabled:opacity-60"
               >
                 {memberCount >= 2 ? "Confirm Cancel Group" : "Confirm Cancel"}
               </button>
@@ -697,12 +691,12 @@ export default function OrderCard({
 
       {/* Remove Accepted Member Confirmation Modal */}
       {memberToRemove && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-[380px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-medium">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[380px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-xl space-y-4">
+            <h3 className="text-base font-semibold text-[#0F172A]">
               Remove {memberToRemove.name}?
             </h3>
-            <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
+            <p className="text-xs text-[#475569]">
               They will be notified and their ₹{memberToRemove.amount} cart
               amount will be deducted from the order.
             </p>
@@ -710,7 +704,7 @@ export default function OrderCard({
               <button
                 type="button"
                 onClick={() => setMemberToRemove(null)}
-                className="flex-1 h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                className="flex-1 h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -723,7 +717,7 @@ export default function OrderCard({
                     setMemberToRemove(null);
                   })
                 }
-                className="flex-1 h-10 rounded-full bg-[#d93025] hover:bg-[#b3261e] text-white text-xs font-medium disabled:opacity-60"
+                className="flex-1 h-10 rounded-full bg-[#DC2626] hover:bg-[#b91c1c] text-white text-xs font-medium disabled:opacity-60"
               >
                 {busyAction === "remove-member" ? "Removing..." : "Remove"}
               </button>
@@ -734,10 +728,10 @@ export default function OrderCard({
 
       {/* Leave Order Confirmation Modal (Joiner) */}
       {showLeaveConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-[380px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-medium">Leave this order?</h3>
-            <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[380px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-xl space-y-4">
+            <h3 className="text-base font-semibold text-[#0F172A]">Leave this order?</h3>
+            <p className="text-xs text-[#475569]">
               The host will be notified and your ₹{myJoinedAmount} contribution
               will be removed from the cart.
             </p>
@@ -745,7 +739,7 @@ export default function OrderCard({
               <button
                 type="button"
                 onClick={() => setShowLeaveConfirm(false)}
-                className="flex-1 h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                className="flex-1 h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
               >
                 Stay
               </button>
@@ -762,7 +756,7 @@ export default function OrderCard({
                     setShowLeaveConfirm(false);
                   })
                 }
-                className="flex-1 h-10 rounded-full bg-[#d93025] hover:bg-[#b3261e] text-white text-xs font-medium disabled:opacity-60"
+                className="flex-1 h-10 rounded-full bg-[#DC2626] hover:bg-[#b91c1c] text-white text-xs font-medium disabled:opacity-60"
               >
                 {busyAction === "leave-order" ? "Leaving..." : "Leave Order"}
               </button>

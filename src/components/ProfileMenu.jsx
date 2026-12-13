@@ -95,27 +95,26 @@ export default function ProfileMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Open profile menu"
         aria-expanded={open}
-        className="flex items-center gap-2 p-1 rounded-full hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] focus:outline-none focus:ring-2 focus:ring-[#1a73e8]"
+        className="flex items-center gap-2 p-0.5 rounded-full hover:bg-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
       >
         {user?.photoURL ? (
           <img
             src={user.photoURL}
             alt={profile?.name || "Profile"}
-            className="w-9 h-9 rounded-full object-cover border border-[#dadce0] dark:border-[#3c4043]"
+            className="w-9 h-9 rounded-full object-cover border border-slate-200"
             referrerPolicy="no-referrer"
           />
         ) : (
-          <div className="w-9 h-9 rounded-full bg-[#1a73e8] text-white flex items-center justify-center text-sm font-medium">
+          <div className="w-9 h-9 rounded-full bg-[#1A73E8] text-white flex items-center justify-center text-sm font-semibold shadow-sm">
             {avatarLetter}
           </div>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[340px] sm:w-[376px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#282a2c] shadow-lg p-4 z-50">
-          {/* Header with Google email */}
+        <div className="absolute right-0 mt-2 w-[340px] sm:w-[376px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-xl p-4 z-50">
           <div className="flex items-center justify-between px-2 pb-3">
-            <span className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] truncate">
+            <span className="text-xs font-medium text-[#475569] truncate">
               {user?.email}
             </span>
             <button
@@ -125,14 +124,13 @@ export default function ProfileMenu({
                 setEditing(false);
               }}
               aria-label="Close profile menu"
-              className="p-1 rounded-full text-[#5f6368] dark:text-[#9aa0a6] hover:bg-[#e8eaed] dark:hover:bg-[#3c4043]"
+              className="p-1 rounded-full text-[#475569] hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Profile Card */}
-          <div className="rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#e8eaed] dark:border-[#3c4043] p-4">
+          <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
             <div className="flex items-center gap-3.5">
               {user?.photoURL ? (
                 <img
@@ -142,18 +140,18 @@ export default function ProfileMenu({
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-[#1a73e8] text-white flex items-center justify-center text-lg font-medium shrink-0">
+                <div className="w-12 h-12 rounded-full bg-[#1A73E8] text-white flex items-center justify-center text-lg font-semibold shrink-0">
                   {avatarLetter}
                 </div>
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className="text-base font-medium truncate">
+                  <p className="text-base font-semibold text-[#0F172A] truncate">
                     {profile?.name || "User"}
                   </p>
                   <UserRatingBadge uid={user?.uid} />
                 </div>
-                <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
+                <p className="text-xs text-[#475569]">
                   {profile?.age ? `${profile.age} yrs` : ""}
                   {profile?.age && profile?.gender ? " · " : ""}
                   {profile?.gender || ""}
@@ -162,7 +160,7 @@ export default function ProfileMenu({
             </div>
 
             {savedNotice && (
-              <div className="mt-3 rounded-xl bg-[#e6f4ea] dark:bg-[#1e4620] px-3 py-2 text-xs text-[#137333] dark:text-[#81c995] flex items-center gap-1.5">
+              <div className="mt-3 rounded-xl bg-[#DCFCE7] px-3 py-2 text-xs text-[#16A34A] font-medium flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5" />
                 <span>Profile saved</span>
               </div>
@@ -170,17 +168,17 @@ export default function ProfileMenu({
 
             {!editing ? (
               <div className="mt-4 space-y-2.5 text-xs">
-                <div className="rounded-xl bg-[#f8f9fa] dark:bg-[#131314] px-3 py-2.5">
-                  <p className="text-[#5f6368] dark:text-[#9aa0a6] mb-0.5">Address</p>
-                  <p className="text-sm text-[#1f1f1f] dark:text-[#e3e3e3] break-words">
+                <div className="rounded-xl bg-white border border-slate-200/80 px-3 py-2.5">
+                  <p className="text-[#94A3B8] mb-0.5">Address</p>
+                  <p className="text-sm text-[#0F172A] break-words">
                     {profile?.address || "—"}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-[#f8f9fa] dark:bg-[#131314] px-3 py-2.5 flex items-center justify-between gap-2">
+                <div className="rounded-xl bg-white border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <MapPin className="w-3.5 h-3.5 text-[#1a73e8] dark:text-[#8ab4f8] shrink-0" />
-                    <span className="text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                    <MapPin className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />
+                    <span className="text-[#475569] truncate">
                       {locationState.status === "granted"
                         ? "Location access active"
                         : locationState.status === "requesting"
@@ -192,7 +190,7 @@ export default function ProfileMenu({
                     <button
                       type="button"
                       onClick={onRequestLocation}
-                      className="text-[#1a73e8] dark:text-[#8ab4f8] font-medium hover:underline shrink-0"
+                      className="text-[#1A73E8] font-medium hover:underline shrink-0"
                     >
                       Allow
                     </button>
@@ -202,7 +200,7 @@ export default function ProfileMenu({
                 <button
                   type="button"
                   onClick={handleStartEdit}
-                  className="mt-2 w-full h-9 rounded-full border border-[#dadce0] dark:border-[#3c4043] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium flex items-center justify-center gap-1.5"
+                  className="mt-2 w-full h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#0F172A] flex items-center justify-center gap-1.5"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   <span>Edit profile</span>
@@ -211,21 +209,21 @@ export default function ProfileMenu({
             ) : (
               <form onSubmit={handleSave} className="mt-4 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Full name
                   </label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-xs focus:outline-none focus:border-[#1a73e8]"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1">
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">
                       Age
                     </label>
                     <input
@@ -234,18 +232,18 @@ export default function ProfileMenu({
                       max="100"
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
-                      className="w-full h-9 px-2.5 rounded-lg border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-xs focus:outline-none focus:border-[#1a73e8]"
+                      className="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
                       required
                     />
                   </div>
                   <div className="col-span-2">
-                    <label className="block text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1">
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">
                       Gender
                     </label>
                     <select
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
-                      className="w-full h-9 px-2.5 rounded-lg border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-xs focus:outline-none focus:border-[#1a73e8]"
+                      className="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
                       required
                     >
                       <option value="" disabled>
@@ -261,35 +259,33 @@ export default function ProfileMenu({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Address
                   </label>
                   <textarea
                     rows={2}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-xs resize-none focus:outline-none focus:border-[#1a73e8]"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] resize-none focus:outline-none focus:border-[#1A73E8]"
                     required
                   />
                 </div>
 
-                {error && (
-                  <p className="text-xs text-[#c5221f] dark:text-[#f28b82]">{error}</p>
-                )}
+                {error && <p className="text-xs text-[#DC2626]">{error}</p>}
 
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={handleCancelEdit}
                     disabled={saving}
-                    className="flex-1 h-9 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                    className="flex-1 h-9 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 h-9 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium disabled:opacity-60"
+                    className="flex-1 h-9 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium disabled:opacity-60"
                   >
                     {saving ? "Saving..." : "Save profile"}
                   </button>
@@ -298,11 +294,10 @@ export default function ProfileMenu({
             )}
           </div>
 
-          {/* Log out button */}
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 w-full h-10 rounded-full bg-white dark:bg-[#1e1f20] border border-[#dadce0] dark:border-[#3c4043] hover:bg-[#f1f3f4] dark:hover:bg-[#333537] text-xs font-medium flex items-center justify-center gap-2"
+            className="mt-3 w-full h-10 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-xs font-medium text-[#0F172A] flex items-center justify-center gap-2"
           >
             <LogOut className="w-4 h-4" />
             <span>Log out</span>

@@ -21,11 +21,11 @@ export default class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="min-h-[240px] flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-6 text-center space-y-3">
-            <h2 className="text-base font-medium text-[#1f1f1f] dark:text-[#e3e3e3]">
+          <div className="max-w-md w-full rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-6 text-center space-y-3">
+            <h2 className="text-base font-semibold text-[#0F172A]">
               Unable to load this section
             </h2>
-            <p className="text-xs text-[#d93025] dark:text-[#f28b82] break-words">
+            <p className="text-xs text-[#DC2626] break-words">
               {this.state.errorMessage}
             </p>
             <button
@@ -34,7 +34,7 @@ export default class ErrorBoundary extends React.Component {
                 this.setState({ hasError: false, errorMessage: "" });
                 if (this.props.onReset) this.props.onReset();
               }}
-              className="h-9 px-5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium"
+              className="h-9 px-5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm"
             >
               Try again
             </button>

@@ -23,15 +23,15 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-medium tracking-tight">Previous groups</h2>
-        <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] mt-0.5">
+        <h2 className="text-xl font-semibold tracking-tight text-[#0F172A]">Previous groups</h2>
+        <p className="text-xs text-[#475569] mt-0.5">
           Completed and expired groups (read-only chat history)
         </p>
       </div>
 
       {pastGroups.length === 0 ? (
-        <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
-          <p className="text-sm text-[#5f6368] dark:text-[#9aa0a6]">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-8 text-center">
+          <p className="text-sm text-[#94A3B8]">
             No past groups yet.
           </p>
         </div>
@@ -50,27 +50,27 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
             return (
               <div
                 key={group.id}
-                className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span
                       className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
                       style={{
-                        backgroundColor: platformMeta?.accent || "#1a73e8",
+                        backgroundColor: platformMeta?.accent || "#1A73E8",
                         color: platformMeta?.text || "#ffffff",
                       }}
                     >
                       {platformMeta?.name || group.platform}
                     </span>
-                    <span className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">
+                    <span className="text-xs text-[#475569]">
                       {isCompleted ? "Completed" : "Expired"}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm font-medium">
+                  <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
                     Cart: ₹{group.currentCart || 0} · {(group.members || []).length || 1} members
                   </p>
-                  <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">{dateStr}</p>
+                  <p className="text-xs text-[#94A3B8]">{dateStr}</p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -78,7 +78,7 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
                     <button
                       type="button"
                       onClick={() => onRateGroup(group)}
-                      className="h-9 px-4 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#d2e3fc]"
+                      className="h-9 px-4 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#d2e3fc]"
                     >
                       <Star className="w-3.5 h-3.5 fill-current" />
                       <span>Rate Group Members</span>
@@ -88,7 +88,7 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
                   <button
                     type="button"
                     onClick={() => setSelectedGroup(group)}
-                    className="h-9 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+                    className="h-9 px-4 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-[#0F172A] inline-flex items-center gap-1.5 shrink-0"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>View chat</span>
@@ -100,21 +100,20 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
         </div>
       )}
 
-      {/* Read-only Chat Modal */}
       {selectedGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-[460px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] flex flex-col max-h-[80vh] shadow-xl">
-            <div className="px-5 py-4 border-b border-[#e8eaed] dark:border-[#282a2c] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[460px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl flex flex-col max-h-[80vh] shadow-xl">
+            <div className="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-medium capitalize">
+                <h3 className="text-base font-semibold capitalize text-[#0F172A]">
                   {selectedGroup.platform} group chat
                 </h3>
-                <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Read-only</p>
+                <p className="text-xs text-[#94A3B8]">Read-only</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedGroup(null)}
-                className="p-1.5 rounded-full text-[#5f6368] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                className="p-1.5 rounded-full text-[#475569] hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -122,7 +121,7 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
               {messages.length === 0 ? (
-                <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] text-center py-8">
+                <p className="text-xs text-[#94A3B8] text-center py-8">
                   No messages were sent in this group.
                 </p>
               ) : (
@@ -131,14 +130,14 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
                     return (
                       <div
                         key={msg.id}
-                        className="rounded-2xl border border-[#d2e3fc] dark:border-[#1a73e8]/40 bg-[#e8f0fe]/60 dark:bg-[#131314] p-3 text-xs space-y-1"
+                        className="rounded-2xl border border-blue-100 bg-[#E8F0FE]/60 p-3 text-xs space-y-1"
                       >
-                        <p className="font-semibold text-[#1a73e8] dark:text-[#8ab4f8]">
+                        <p className="font-semibold text-[#1967D2]">
                           {msg.billData?.isUpdated
                             ? "Updated Bill Split"
                             : msg.senderName || "OrderNearMe Bot"}
                         </p>
-                        <p className="whitespace-pre-line text-[#1f1f1f] dark:text-[#e3e3e3]">
+                        <p className="whitespace-pre-line text-[#0F172A]">
                           {msg.text}
                         </p>
                       </div>
@@ -150,14 +149,14 @@ export default function HistoryView({ user, groups = [], onRateGroup }) {
                       key={msg.id}
                       className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
                     >
-                      <span className="text-[10px] text-[#5f6368] dark:text-[#9aa0a6] mb-0.5 px-1">
+                      <span className="text-[10px] text-[#94A3B8] mb-0.5 px-1">
                         {mine ? "You" : msg.senderName}
                       </span>
                       <div
                         className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm ${
                           mine
-                            ? "bg-[#1a73e8] text-white dark:bg-[#8ab4f8] dark:text-[#041e49]"
-                            : "bg-[#f8f9fa] dark:bg-[#131314] border border-[#e8eaed] dark:border-[#3c4043]"
+                            ? "bg-[#1A73E8] text-white"
+                            : "bg-[#F8FAFC] border border-slate-200/80 text-[#0F172A]"
                         }`}
                       >
                         {msg.text}

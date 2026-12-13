@@ -46,7 +46,6 @@ export default function ActiveGroupView({
   const [closing, setClosing] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
 
-  // Split Bill modal state
   const [showSplitModal, setShowSplitModal] = useState(false);
   const [editableCarts, setEditableCarts] = useState({});
   const [taxesInput, setTaxesInput] = useState("0");
@@ -54,7 +53,6 @@ export default function ActiveGroupView({
   const [upiInput, setUpiInput] = useState("");
   const [sendingSplit, setSendingSplit] = useState(false);
 
-  // Close confirmation modal & copy/stage state
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [updatingStage, setUpdatingStage] = useState(false);
   const [copiedUpiId, setCopiedUpiId] = useState("");
@@ -82,23 +80,23 @@ export default function ActiveGroupView({
 
   if (!activeGroup) {
     return (
-      <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
-        <h2 className="text-lg font-medium">No active group</h2>
-        <p className="mt-1.5 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
-          Join an order nearby or create your own to start pooling delivery fees.
+      <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-8 text-center">
+        <h2 className="text-lg font-semibold text-[#0F172A]">No active group</h2>
+        <p className="mt-1.5 text-sm text-[#475569]">
+          Join an order nearby or create your own to start pooling.
         </p>
         <div className="mt-5 flex items-center justify-center gap-2.5">
           <button
             type="button"
             onClick={onGoToNearby}
-            className="h-10 px-5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+            className="h-10 px-5 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
           >
             Browse nearby
           </button>
           <button
             type="button"
             onClick={onGoToCreate}
-            className="h-10 px-5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium"
+            className="h-10 px-5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm"
           >
             Create order
           </button>
@@ -292,7 +290,7 @@ export default function ActiveGroupView({
   return (
     <div className="flex flex-col min-h-[calc(100vh-11.5rem)] gap-3">
       {/* Top Room Summary Card */}
-      <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 sm:p-5 shrink-0">
+      <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-4 sm:p-5 shrink-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
             {onBack && (
@@ -300,7 +298,7 @@ export default function ActiveGroupView({
                 type="button"
                 onClick={onBack}
                 aria-label="Back to Rooms"
-                className="mt-0.5 w-8 h-8 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] flex items-center justify-center shrink-0"
+                className="mt-0.5 w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center shrink-0 text-[#475569]"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
@@ -308,34 +306,34 @@ export default function ActiveGroupView({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shadow-sm"
                   style={{
-                    backgroundColor: platformMeta?.accent || "#1a73e8",
+                    backgroundColor: platformMeta?.accent || "#1A73E8",
                     color: platformMeta?.text || "#ffffff",
                   }}
                 >
                   {platformMeta?.name || activeGroup.platform}
                 </span>
                 {activeGroup.orderStage && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-[11px] font-medium">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[11px] font-semibold">
                     {activeGroup.orderStage}
                   </span>
                 )}
-                <span className="text-xs text-[#5f6368] dark:text-[#9aa0a6] inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
+                <span className="text-xs text-[#475569] inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-[#94A3B8]" />
                   {!stillActive
                     ? "Expired"
                     : hasFormedExpiry
                     ? `${minsLeft}m remaining`
                     : "Open for joiners"}
                 </span>
-                <span className="text-xs text-[#5f6368] dark:text-[#9aa0a6] inline-flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5" />
+                <span className="text-xs text-[#475569] inline-flex items-center gap-1">
+                  <Users className="w-3.5 h-3.5 text-[#94A3B8]" />
                   {memberCount} member{memberCount > 1 ? "s" : ""}
                 </span>
               </div>
 
-              <p className="mt-1.5 text-sm sm:text-base font-medium">
+              <p className="mt-1.5 text-sm sm:text-base font-semibold text-[#0F172A]">
                 Cart: ₹{activeGroup.currentCart || 0} / ₹
                 {activeGroup.targetCart || 0}
               </p>
@@ -347,7 +345,7 @@ export default function ActiveGroupView({
               type="button"
               onClick={() => setShowCloseConfirm(true)}
               disabled={closing}
-              className="h-9 px-4 rounded-full bg-[#e6f4ea] dark:bg-[#1e4620] text-[#137333] dark:text-[#81c995] text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-60 self-start sm:self-auto"
+              className="h-9 px-4 rounded-full bg-[#DCFCE7] hover:bg-[#bbf7d0] text-[#16A34A] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 self-start sm:self-auto"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Complete &amp; close</span>
@@ -356,23 +354,21 @@ export default function ActiveGroupView({
         </div>
 
         {/* Members with subtle Host badge */}
-        <div className="mt-3 pt-3 border-t border-[#e8eaed] dark:border-[#282a2c] flex flex-wrap gap-2">
+        <div className="mt-3 pt-3 border-t border-slate-200/70 flex flex-wrap gap-2">
           {members.map((m) => {
             const memberIsHost = m.role === "creator" || m.uid === hostUid;
             return (
               <div
                 key={m.uid}
-                className="px-3 py-1 rounded-xl bg-white dark:bg-[#131314] border border-[#e8eaed] dark:border-[#3c4043] text-xs inline-flex items-center gap-1.5"
+                className="px-3 py-1 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-xs inline-flex items-center gap-1.5"
               >
-                <span className="font-medium">{m.name}</span>
+                <span className="font-medium text-[#0F172A]">{m.name}</span>
                 {memberIsHost && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-[10px] font-semibold">
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#E8F0FE] text-[#1967D2] text-[10px] font-semibold">
                     Host
                   </span>
                 )}
-                <span className="text-[#5f6368] dark:text-[#9aa0a6]">
-                  · ₹{m.amount}
-                </span>
+                <span className="text-[#475569]">· ₹{m.amount}</span>
               </div>
             );
           })}
@@ -380,8 +376,8 @@ export default function ActiveGroupView({
 
         {/* Host-only 1-Tap Order Status Chips */}
         {isCreator && stillActive && (
-          <div className="mt-3 pt-3 border-t border-[#e8eaed] dark:border-[#282a2c] flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+          <div className="mt-3 pt-3 border-t border-slate-200/70 flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-medium text-[#475569]">
               Status:
             </span>
             {ORDER_STAGES.map((stage) => {
@@ -394,8 +390,8 @@ export default function ActiveGroupView({
                   onClick={() => handleStageClick(stage)}
                   className={`h-7 px-3 rounded-full border text-[11px] font-medium transition-colors ${
                     active
-                      ? "border-[#1a73e8] bg-[#1a73e8] text-white dark:border-[#8ab4f8] dark:bg-[#8ab4f8] dark:text-[#041e49]"
-                      : "border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[#5f6368] dark:text-[#9aa0a6] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3]"
+                      ? "border-[#1A73E8] bg-[#1A73E8] text-white shadow-sm"
+                      : "border-slate-200 bg-white text-[#475569] hover:bg-slate-50"
                   }`}
                 >
                   {stage}
@@ -408,29 +404,29 @@ export default function ActiveGroupView({
 
       {/* Pending Incoming Requests (Creator only) */}
       {isCreator && pendingForThisGroup.length > 0 && (
-        <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 space-y-2.5 shrink-0">
-          <h3 className="text-xs font-medium">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-4 space-y-2.5 shrink-0">
+          <h3 className="text-xs font-semibold text-[#0F172A]">
             Join requests ({pendingForThisGroup.length})
           </h3>
           {pendingForThisGroup.map((req) => (
             <div
               key={req.id}
-              className="rounded-xl bg-white dark:bg-[#131314] border border-[#e8eaed] dark:border-[#3c4043] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className="text-sm font-medium">{req.requesterName}</p>
+                  <p className="text-sm font-semibold text-[#0F172A]">{req.requesterName}</p>
                   <UserRatingBadge uid={req.requesterId} />
                   {req.requesterGender && (
-                    <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                    <span className="px-2 py-0.5 rounded-full border border-slate-200 bg-white text-[10px] font-medium text-[#475569]">
                       {req.requesterGender}
                     </span>
                   )}
-                  <span className="text-xs font-normal text-[#1a73e8] dark:text-[#8ab4f8]">
+                  <span className="text-xs font-semibold text-[#1A73E8]">
                     · ₹{req.contributionAmount}
                   </span>
                 </div>
-                <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                <p className="text-xs text-[#475569] truncate">
                   {req.requesterAddress}
                   {req.itemNote ? ` · "${req.itemNote}"` : ""}
                 </p>
@@ -441,7 +437,7 @@ export default function ActiveGroupView({
                   type="button"
                   disabled={respondingId === req.id}
                   onClick={() => handleRespond(req, "rejected")}
-                  className="h-8 px-3.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium text-[#c5221f] dark:text-[#f28b82] hover:bg-[#fce8e6] dark:hover:bg-[#5c2b29] inline-flex items-center gap-1 disabled:opacity-60"
+                  className="h-8 px-3.5 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2] inline-flex items-center gap-1 disabled:opacity-60"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Decline</span>
@@ -450,7 +446,7 @@ export default function ActiveGroupView({
                   type="button"
                   disabled={respondingId === req.id}
                   onClick={() => handleRespond(req, "accepted")}
-                  className="h-8 px-3.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium inline-flex items-center gap-1 disabled:opacity-60"
+                  className="h-8 px-3.5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm inline-flex items-center gap-1 disabled:opacity-60"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Accept</span>
@@ -462,16 +458,16 @@ export default function ActiveGroupView({
       )}
 
       {/* Full-Height Group Chat Container */}
-      <div className="flex-1 min-h-[320px] rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] flex flex-col overflow-hidden">
-        <div className="px-4 sm:px-5 py-3 border-b border-[#e8eaed] dark:border-[#282a2c] flex items-center justify-between gap-2 shrink-0">
-          <span className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+      <div className="flex-1 min-h-[320px] rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm flex flex-col overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-slate-200/70 flex items-center justify-between gap-2 shrink-0">
+          <span className="text-xs font-semibold text-[#475569]">
             Group chat
           </span>
           {isCreator && stillActive && (
             <button
               type="button"
               onClick={handleOpenSplitModal}
-              className="h-7 px-3 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-[11px] font-medium inline-flex items-center gap-1.5 hover:bg-[#d2e3fc] dark:hover:bg-[#1a73e8]/35"
+              className="h-7 px-3 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[11px] font-semibold inline-flex items-center gap-1.5 hover:bg-[#d2e3fc]"
             >
               <Receipt className="w-3.5 h-3.5" />
               <span>Split Bill</span>
@@ -481,12 +477,11 @@ export default function ActiveGroupView({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {messages.length === 0 ? (
-            <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] text-center py-8">
+            <p className="text-xs text-[#94A3B8] text-center py-8">
               Coordinate your cart items and delivery drop-off here.
             </p>
           ) : (
             messages.map((msg) => {
-              // Structured Bill Split Receipt Card
               if (msg.senderId === "system" && msg.type === "bill_split" && msg.billData) {
                 const hasMatchingLiveSplit =
                   Boolean(activeGroup.billSplit) &&
@@ -500,11 +495,10 @@ export default function ActiveGroupView({
                 return (
                   <div
                     key={msg.id}
-                    className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] p-4 space-y-3"
+                    className="rounded-2xl border border-blue-100 bg-[#F8FAFC] p-4 space-y-3 shadow-sm"
                   >
-                    {/* Receipt Header */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1a73e8] dark:text-[#8ab4f8]">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1967D2]">
                         <Receipt className="w-4 h-4" />
                         <span>
                           OrderNearMe Bot ·{" "}
@@ -512,39 +506,37 @@ export default function ActiveGroupView({
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-[10px] uppercase tracking-wide text-[#5f6368] dark:text-[#9aa0a6] block">
+                        <span className="text-[10px] uppercase tracking-wide text-[#94A3B8] block">
                           Grand Total
                         </span>
-                        <span className="text-base font-bold">
+                        <span className="text-base font-bold text-[#0F172A]">
                           ₹{liveSplit.grandTotal}
                         </span>
                       </div>
                     </div>
 
-                    {/* Compact Breakdown Line */}
-                    <div className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] flex flex-wrap gap-x-3 gap-y-1 pb-2.5 border-b border-[#e8eaed] dark:border-[#282a2c]">
+                    <div className="text-[11px] text-[#475569] flex flex-wrap gap-x-3 gap-y-1 pb-2.5 border-b border-slate-200/80">
                       <span>Cart ₹{liveSplit.totalCart}</span>
                       <span>+ Taxes &amp; Fees ₹{liveSplit.taxes}</span>
                       <span>- Coupon ₹{liveSplit.discount}</span>
                     </div>
 
-                    {/* Member Rows */}
                     <div className="space-y-2">
                       {(liveSplit.items || []).map((item) => (
                         <div
                           key={item.uid}
-                          className="rounded-xl bg-[#f8f9fa] dark:bg-[#1e1f20] px-3 py-2.5 flex items-center justify-between gap-2"
+                          className="rounded-xl bg-white border border-slate-200/70 px-3 py-2.5 flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-medium truncate">
+                            <p className="text-xs font-semibold text-[#0F172A] truncate">
                               {item.name}
                               {item.isHost && (
-                                <span className="ml-1.5 text-[10px] font-semibold text-[#1a73e8] dark:text-[#8ab4f8]">
+                                <span className="ml-1.5 text-[10px] font-semibold text-[#1967D2]">
                                   (Host)
                                 </span>
                               )}
                             </p>
-                            <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                            <p className="text-[11px] text-[#475569] truncate">
                               Cart ₹{item.cart} + ₹{item.taxShare} fees - ₹
                               {item.discountShare} coupon · {item.sharePercent}%
                             </p>
@@ -552,12 +544,12 @@ export default function ActiveGroupView({
 
                           <div className="flex items-center gap-2 shrink-0">
                             {item.isHost ? (
-                              <span className="px-2.5 py-1 rounded-full bg-[#e8eaed] dark:bg-[#282a2c] text-xs font-semibold">
+                              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-xs font-semibold text-[#0F172A]">
                                 ₹{item.finalPayable}
                               </span>
                             ) : (
                               <>
-                                <span className="px-2.5 py-1 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-xs font-semibold">
+                                <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-semibold">
                                   Pay Host ₹{item.finalPayable}
                                 </span>
                                 {isCreator && isLatestSplit ? (
@@ -568,20 +560,20 @@ export default function ActiveGroupView({
                                       handleTogglePaid(liveSplit, item.uid)
                                     }
                                     title="Toggle paid status"
-                                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                                       item.paid
-                                        ? "bg-[#e6f4ea] dark:bg-[#1e4620] text-[#137333] dark:text-[#81c995]"
-                                        : "bg-[#fef7e0] dark:bg-[#4a3908] text-[#b06000] dark:text-[#fdd663]"
+                                        ? "bg-[#DCFCE7] text-[#16A34A]"
+                                        : "bg-[#FEF3C7] text-[#D97706]"
                                     }`}
                                   >
                                     {item.paid ? "Paid" : "Pending"}
                                   </button>
                                 ) : (
                                   <span
-                                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                                       item.paid
-                                        ? "bg-[#e6f4ea] dark:bg-[#1e4620] text-[#137333] dark:text-[#81c995]"
-                                        : "bg-[#fef7e0] dark:bg-[#4a3908] text-[#b06000] dark:text-[#fdd663]"
+                                        ? "bg-[#DCFCE7] text-[#16A34A]"
+                                        : "bg-[#FEF3C7] text-[#D97706]"
                                     }`}
                                   >
                                     {item.paid ? "Paid" : "Pending"}
@@ -594,16 +586,15 @@ export default function ActiveGroupView({
                       ))}
                     </div>
 
-                    {/* Host UPI ID 1-tap Copy */}
                     {liveSplit.hostUpiId && (
                       <div className="pt-1 flex items-center justify-between gap-2 text-xs">
-                        <span className="text-[#5f6368] dark:text-[#9aa0a6] truncate">
-                          UPI: <strong className="text-[#1f1f1f] dark:text-[#e3e3e3]">{liveSplit.hostUpiId}</strong>
+                        <span className="text-[#475569] truncate">
+                          UPI: <strong className="text-[#0F172A]">{liveSplit.hostUpiId}</strong>
                         </span>
                         <button
                           type="button"
                           onClick={() => handleCopyUpi(liveSplit.hostUpiId, msg.id)}
-                          className="h-7 px-3 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] hover:bg-[#e8eaed] dark:hover:bg-[#282a2c] text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
+                          className="h-7 px-3 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-[#0F172A] inline-flex items-center gap-1 shrink-0"
                         >
                           <Copy className="w-3 h-3" />
                           <span>
@@ -616,11 +607,10 @@ export default function ActiveGroupView({
                 );
               }
 
-              // Compact System Status Update Message
               if (msg.senderId === "system") {
                 return (
                   <div key={msg.id} className="flex justify-center">
-                    <span className="px-3 py-1 rounded-full border border-[#e8eaed] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[11px] text-[#5f6368] dark:text-[#9aa0a6]">
+                    <span className="px-3 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-[11px] text-[#475569]">
                       {msg.text}
                     </span>
                   </div>
@@ -633,14 +623,14 @@ export default function ActiveGroupView({
                   key={msg.id}
                   className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
                 >
-                  <span className="text-[10px] text-[#5f6368] dark:text-[#9aa0a6] mb-0.5 px-1">
+                  <span className="text-[10px] text-[#94A3B8] mb-0.5 px-1">
                     {mine ? "You" : msg.senderName}
                   </span>
                   <div
                     className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm ${
                       mine
-                        ? "bg-[#1a73e8] text-white dark:bg-[#8ab4f8] dark:text-[#041e49]"
-                        : "bg-white dark:bg-[#131314] border border-[#e8eaed] dark:border-[#3c4043]"
+                        ? "bg-[#1A73E8] text-white shadow-sm"
+                        : "bg-[#F8FAFC] border border-slate-200/80 text-[#0F172A]"
                     }`}
                   >
                     {msg.text}
@@ -652,58 +642,56 @@ export default function ActiveGroupView({
           <div ref={chatEndRef} />
         </div>
 
-        {/* Sticky Chat Input */}
         {stillActive ? (
           <form
             onSubmit={handleSend}
-            className="sticky bottom-0 p-3 border-t border-[#e8eaed] dark:border-[#282a2c] bg-[#f8f9fa] dark:bg-[#1e1f20] flex items-center gap-2 shrink-0"
+            className="sticky bottom-0 p-3 border-t border-slate-200/70 bg-white/90 flex items-center gap-2 shrink-0"
           >
             <input
               type="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Message group..."
-              className="flex-1 h-10 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm focus:outline-none focus:border-[#1a73e8]"
+              className="flex-1 h-10 px-4 rounded-full border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1A73E8]"
             />
             <button
               type="submit"
               disabled={sending || !text.trim()}
               aria-label="Send message"
-              className="w-10 h-10 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white flex items-center justify-center disabled:opacity-50"
+              className="w-10 h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white flex items-center justify-center shadow-sm disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
             </button>
           </form>
         ) : (
-          <div className="p-3 border-t border-[#e8eaed] dark:border-[#282a2c] text-center text-xs text-[#5f6368] dark:text-[#9aa0a6] shrink-0">
+          <div className="p-3 border-t border-slate-200/70 text-center text-xs text-[#94A3B8] shrink-0">
             This group has expired. Chat is read-only.
           </div>
         )}
       </div>
 
-      {/* Host-only Split Bill Modal (with editable member carts + UPI ID) */}
+      {/* Host-only Split Bill Modal */}
       {showSplitModal && isCreator && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-[430px] max-h-[90vh] overflow-y-auto rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[430px] max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium">Split Bill</h3>
+              <h3 className="text-lg font-semibold text-[#0F172A]">Split Bill</h3>
               <button
                 type="button"
                 onClick={() => setShowSplitModal(false)}
-                className="p-1.5 rounded-full text-[#5f6368] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                className="p-1.5 rounded-full text-[#475569] hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSubmitBillSplit} className="space-y-4">
-              {/* Editable Member Carts */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                  <label className="text-xs font-medium text-[#475569]">
                     Member Cart Amounts (₹)
                   </label>
-                  <span className="text-xs font-semibold">
+                  <span className="text-xs font-semibold text-[#0F172A]">
                     Total: ₹{previewCombinedCart}
                   </span>
                 </div>
@@ -715,9 +703,9 @@ export default function ActiveGroupView({
                     return (
                       <div
                         key={m.uid}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[#e8eaed] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] px-3 py-2"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2"
                       >
-                        <span className="text-xs font-medium truncate">
+                        <span className="text-xs font-medium text-[#0F172A] truncate">
                           {m.name}
                           {memberIsHost ? " (Host)" : ""}
                         </span>
@@ -732,7 +720,7 @@ export default function ActiveGroupView({
                               [m.uid]: e.target.value,
                             }))
                           }
-                          className="w-24 h-8 px-2.5 rounded-lg border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] text-xs text-right focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                          className="w-24 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] text-right focus:outline-none focus:border-[#1A73E8]"
                         />
                       </div>
                     );
@@ -742,7 +730,7 @@ export default function ActiveGroupView({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                  <label className="block text-xs font-medium text-[#475569] mb-1.5">
                     Total Taxes &amp; Fees (₹)
                   </label>
                   <input
@@ -752,12 +740,12 @@ export default function ActiveGroupView({
                     value={taxesInput}
                     onChange={(e) => setTaxesInput(e.target.value)}
                     placeholder="0"
-                    className="w-full h-10 px-3 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-sm focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                  <label className="block text-xs font-medium text-[#475569] mb-1.5">
                     Coupon / Discount (₹)
                   </label>
                   <input
@@ -767,13 +755,13 @@ export default function ActiveGroupView({
                     value={discountInput}
                     onChange={(e) => setDiscountInput(e.target.value)}
                     placeholder="0"
-                    className="w-full h-10 px-3 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-sm focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] focus:outline-none focus:border-[#1A73E8]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
                   Host UPI ID (optional)
                 </label>
                 <input
@@ -781,15 +769,13 @@ export default function ActiveGroupView({
                   value={upiInput}
                   onChange={(e) => setUpiInput(e.target.value)}
                   placeholder="e.g. name@okicici"
-                  className="w-full h-10 px-3 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] text-sm focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1A73E8]"
                 />
               </div>
 
-              <div className="rounded-2xl bg-[#e8f0fe]/60 dark:bg-[#1a73e8]/15 px-4 py-2.5 flex items-center justify-between text-xs">
-                <span className="font-medium text-[#1a73e8] dark:text-[#8ab4f8]">
-                  Grand Total
-                </span>
-                <span className="text-sm font-semibold text-[#1a73e8] dark:text-[#8ab4f8]">
+              <div className="rounded-2xl bg-[#E8F0FE] px-4 py-2.5 flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#1967D2]">Grand Total</span>
+                <span className="text-sm font-bold text-[#1967D2]">
                   ₹{previewGrandTotal}
                 </span>
               </div>
@@ -798,14 +784,14 @@ export default function ActiveGroupView({
                 <button
                   type="button"
                   onClick={() => setShowSplitModal(false)}
-                  className="flex-1 h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                  className="flex-1 h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={sendingSplit}
-                  className="flex-1 h-10 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium disabled:opacity-60"
+                  className="flex-1 h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm disabled:opacity-60"
                 >
                   {sendingSplit ? "Sending..." : "Calculate & Send to Chat"}
                 </button>
@@ -817,15 +803,15 @@ export default function ActiveGroupView({
 
       {/* Complete & Close Confirmation Modal */}
       {showCloseConfirm && isCreator && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-[390px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-medium">Complete &amp; close group?</h3>
-            <p className="text-xs sm:text-sm text-[#5f6368] dark:text-[#9aa0a6]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+          <div className="w-full max-w-[390px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-semibold text-[#0F172A]">Complete &amp; close group?</h3>
+            <p className="text-xs sm:text-sm text-[#475569]">
               This will end the active group chat and hide the Active Order shortcut for all members.
             </p>
 
             {unpaidMembersCount > 0 && (
-              <div className="rounded-2xl border border-[#fdd663]/50 bg-[#fef7e0] dark:bg-[#4a3908] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#b06000] dark:text-[#fdd663]">
+              <div className="rounded-xl bg-[#FEF3C7] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#D97706]">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   {unpaidMembersCount} member{unpaidMembersCount > 1 ? "s" : ""}{" "}
@@ -839,7 +825,7 @@ export default function ActiveGroupView({
                 type="button"
                 onClick={() => setShowCloseConfirm(false)}
                 disabled={closing}
-                className="flex-1 h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                className="flex-1 h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -847,7 +833,7 @@ export default function ActiveGroupView({
                 type="button"
                 onClick={handleConfirmClose}
                 disabled={closing}
-                className="flex-1 h-10 rounded-full bg-[#188038] hover:bg-[#137333] dark:bg-[#81c995] dark:text-[#042f13] text-white text-xs font-medium disabled:opacity-60"
+                className="flex-1 h-10 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-medium shadow-sm disabled:opacity-60"
               >
                 {closing ? "Closing..." : "Yes, close group"}
               </button>

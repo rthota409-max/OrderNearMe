@@ -16,12 +16,12 @@ export default function UserRatingBadge({ uid, className = "" }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 text-xs font-medium text-[#f9ab00] ${className}`}
+      className={`inline-flex items-center gap-0.5 text-xs font-semibold text-[#D97706] ${className}`}
     >
       <Star className="w-3.5 h-3.5 fill-current" />
       <span>
         {summary.averageRating.toFixed(1)}{" "}
-        <span className="text-[#5f6368] dark:text-[#9aa0a6] font-normal">
+        <span className="text-[#94A3B8] font-normal">
           ({summary.ratingCount})
         </span>
       </span>

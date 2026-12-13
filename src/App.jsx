@@ -444,9 +444,9 @@ export default function App() {
 
   if (!authReady || profileLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#ffffff] dark:bg-[#131314] text-[#5f6368] dark:text-[#9aa0a6]">
+      <div className="min-h-screen flex items-center justify-center text-[#475569]">
         <div className="flex items-center gap-3 text-sm">
-          <div className="w-5 h-5 rounded-full border-2 border-[#1a73e8] border-t-transparent animate-spin" />
+          <div className="w-5 h-5 rounded-full border-2 border-[#1A73E8] border-t-transparent animate-spin" />
           <span>Loading...</span>
         </div>
       </div>
@@ -478,56 +478,63 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#ffffff] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] pb-24">
+    <div className="min-h-screen flex flex-col text-[#0F172A] pb-24">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between bg-[#ffffff]/90 dark:bg-[#131314]/90 backdrop-blur border-b border-[#e8eaed] dark:border-[#282a2c]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-full bg-[#1a73e8] flex items-center justify-center text-white font-semibold text-xs tracking-tight shrink-0">
-            ONM
+      <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between bg-white/75 backdrop-blur-lg border-b border-slate-200/70">
+        <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#1A73E8] shadow-sm flex items-center justify-center text-white font-semibold text-xs tracking-tight shrink-0">
+              ONM
+            </div>
+            <div className="min-w-0">
+              <p className="text-[17px] font-semibold tracking-tight leading-tight text-[#0F172A]">
+                OrderNearMe
+              </p>
+              <p className="text-[11px] text-[#475569] truncate max-w-[160px] sm:max-w-[260px]">
+                {profile.address}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-[17px] font-medium tracking-tight leading-tight">
-              OrderNearMe
-            </p>
-            <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate max-w-[160px] sm:max-w-[260px]">
-              {profile.address}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <NotificationsMenu notifications={notifications} />
-          <ProfileMenu
-            user={user}
-            profile={profile}
-            locationState={locationState}
-            onRequestLocation={requestLocation}
-            onSaveProfile={handleSaveProfile}
-            onSignOut={handleSignOut}
-          />
+          <div className="flex items-center gap-2 shrink-0">
+            <NotificationsMenu notifications={notifications} />
+            <ProfileMenu
+              user={user}
+              profile={profile}
+              locationState={locationState}
+              onRequestLocation={requestLocation}
+              onSaveProfile={handleSaveProfile}
+              onSignOut={handleSignOut}
+            />
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-xl w-full mx-auto px-4 pt-4 space-y-4">
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 pt-5 space-y-4">
         {/* REQUEST TAB (Nearby Orders Feed + 150m Header) */}
         {activeTab === "request" && (
           <div className="space-y-4">
             {/* Nearby Orders Near You Banner */}
-            <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] px-4 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm px-4 py-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span
-                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                    locationState.status === "granted"
-                      ? "bg-[#188038] dark:bg-[#81c995]"
-                      : "bg-[#d93025]"
-                  }`}
-                />
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  {locationState.status === "granted" && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-60" />
+                  )}
+                  <span
+                    className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                      locationState.status === "granted"
+                        ? "bg-[#16A34A]"
+                        : "bg-[#DC2626]"
+                    }`}
+                  />
+                </span>
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-medium truncate">
+                  <p className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
                     Nearby Orders Near You
                   </p>
-                  <p className="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                  <p className="text-[11px] text-[#475569] truncate">
                     {locationState.status === "granted"
                       ? "Showing only orders within 150m of your GPS location"
                       : locationState.status === "requesting"
@@ -540,7 +547,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={requestLocation}
-                className="shrink-0 px-3 py-1 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] text-[11px] font-medium hover:bg-[#d2e3fc]"
+                className="shrink-0 px-3 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[11px] font-semibold hover:bg-[#d2e3fc] outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
               >
                 150m Near Only
               </button>
@@ -609,15 +616,15 @@ export default function App() {
             ) : (
               <>
                 {activeGroup ? (
-                  <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-4 flex items-center justify-between gap-3">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#188038] dark:bg-[#81c995]" />
-                        <p className="text-sm font-medium capitalize truncate">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A]" />
+                        <p className="text-sm font-semibold capitalize text-[#0F172A] truncate">
                           {activeGroup.platform} Active Group
                         </p>
                       </div>
-                      <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] mt-0.5">
+                      <p className="text-xs text-[#475569] mt-0.5">
                         Cart: ₹{activeGroup.currentCart || 0} ·{" "}
                         {(activeGroup.members || []).length || 1} members
                         {activeGroup.orderStage ? ` · ${activeGroup.orderStage}` : ""}
@@ -626,7 +633,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setShowRoomChat(true)}
-                      className="h-9 px-4 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium shrink-0"
+                      className="h-9 px-4 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                     >
                       Open chat
                     </button>
@@ -668,7 +675,7 @@ export default function App() {
 
       {/* Toast confirmation */}
       {toast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[calc(100%-2rem)] rounded-full bg-[#202124] dark:bg-[#e3e3e3] text-white dark:text-[#1f1f1f] px-4 py-2.5 text-xs font-medium text-center shadow-lg">
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[calc(100%-2rem)] rounded-full bg-[#0F172A] text-white px-4 py-2.5 text-xs font-medium text-center shadow-lg">
           {toast}
         </div>
       )}
@@ -683,39 +690,37 @@ export default function App() {
           }}
           aria-label="Open active group chat"
           title="Open active group chat"
-          className="fixed bottom-20 right-4 sm:right-6 z-40 h-11 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-[#1f1f1f] dark:text-[#e3e3e3] shadow-lg flex items-center gap-2.5"
+          className="fixed bottom-20 right-4 sm:right-6 z-40 h-11 px-4 rounded-full border border-blue-100 bg-white/90 backdrop-blur-md hover:bg-[#E8F0FE] text-[#0F172A] shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
         >
           <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34a853] opacity-75" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#188038] dark:bg-[#81c995]" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#16A34A]" />
           </span>
-          <MessageSquare className="w-4 h-4 text-[#1a73e8] dark:text-[#8ab4f8]" />
-          <span className="text-xs font-medium">Active Order</span>
+          <MessageSquare className="w-4 h-4 text-[#1A73E8]" />
+          <span className="text-xs font-semibold text-[#1967D2]">Active Order</span>
         </button>
       )}
 
       {/* Bottom Navigation Bar (Request | Create | Explore | Rooms) */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[#e8eaed] dark:border-[#282a2c] bg-[#ffffff]/95 dark:bg-[#131314]/95 backdrop-blur">
-        <div className="max-w-xl mx-auto h-16 px-2 grid grid-cols-4 items-center">
+      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/80 bg-white/85 backdrop-blur-lg">
+        <div className="max-w-2xl mx-auto h-16 px-2 grid grid-cols-4 items-center">
           <button
             type="button"
             onClick={() => setActiveTab("request")}
-            className="flex flex-col items-center justify-center gap-1"
+            className="flex flex-col items-center justify-center gap-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-xl"
           >
             <div
               className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
                 activeTab === "request"
-                  ? "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/25 dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                  ? "bg-[#E8F0FE] text-[#1A73E8]"
+                  : "text-[#64748B]"
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
             </div>
             <span
               className={`text-[11px] font-medium ${
-                activeTab === "request"
-                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                activeTab === "request" ? "text-[#1A73E8]" : "text-[#64748B]"
               }`}
             >
               Request
@@ -725,22 +730,20 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab("create")}
-            className="flex flex-col items-center justify-center gap-1"
+            className="flex flex-col items-center justify-center gap-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-xl"
           >
             <div
               className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
                 activeTab === "create"
-                  ? "bg-[#1a73e8] text-white dark:bg-[#8ab4f8] dark:text-[#041e49]"
-                  : "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/20 dark:text-[#8ab4f8]"
+                  ? "bg-[#1A73E8] text-white shadow-sm"
+                  : "bg-[#E8F0FE] text-[#1A73E8]"
               }`}
             >
               <Plus className="w-4 h-4" />
             </div>
             <span
               className={`text-[11px] font-medium ${
-                activeTab === "create"
-                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                activeTab === "create" ? "text-[#1A73E8]" : "text-[#64748B]"
               }`}
             >
               Create
@@ -750,22 +753,20 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab("explore")}
-            className="flex flex-col items-center justify-center gap-1"
+            className="flex flex-col items-center justify-center gap-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-xl"
           >
             <div
               className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
                 activeTab === "explore"
-                  ? "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/25 dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                  ? "bg-[#E8F0FE] text-[#1A73E8]"
+                  : "text-[#64748B]"
               }`}
             >
               <Compass className="w-4 h-4" />
             </div>
             <span
               className={`text-[11px] font-medium ${
-                activeTab === "explore"
-                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                activeTab === "explore" ? "text-[#1A73E8]" : "text-[#64748B]"
               }`}
             >
               Explore
@@ -775,22 +776,20 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab("rooms")}
-            className="flex flex-col items-center justify-center gap-1"
+            className="flex flex-col items-center justify-center gap-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 rounded-xl"
           >
             <div
               className={`w-14 h-7 rounded-full flex items-center justify-center transition-colors ${
                 activeTab === "rooms"
-                  ? "bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1a73e8]/25 dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                  ? "bg-[#E8F0FE] text-[#1A73E8]"
+                  : "text-[#64748B]"
               }`}
             >
               <Users className="w-4 h-4" />
             </div>
             <span
               className={`text-[11px] font-medium ${
-                activeTab === "rooms"
-                  ? "text-[#1a73e8] dark:text-[#8ab4f8]"
-                  : "text-[#5f6368] dark:text-[#9aa0a6]"
+                activeTab === "rooms" ? "text-[#1A73E8]" : "text-[#64748B]"
               }`}
             >
               Rooms

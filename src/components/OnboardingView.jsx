@@ -43,19 +43,19 @@ export default function OnboardingView({
   const displayError = localError || error;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#ffffff] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3]">
-      <header className="px-6 py-4 flex items-center justify-between border-b border-[#e8eaed] dark:border-[#282a2c]">
+    <div className="min-h-screen flex flex-col text-[#0F172A]">
+      <header className="px-6 py-4 flex items-center justify-between bg-white/75 backdrop-blur-lg border-b border-slate-200/70">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1a73e8] flex items-center justify-center text-white font-semibold text-sm tracking-tight">
+          <div className="w-8 h-8 rounded-xl bg-[#1A73E8] shadow-sm flex items-center justify-center text-white font-semibold text-sm tracking-tight">
             ONM
           </div>
-          <span className="text-[19px] font-medium tracking-tight">OrderNearMe</span>
+          <span className="text-[19px] font-semibold tracking-tight">OrderNearMe</span>
         </div>
 
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-[#475569] hover:bg-slate-100"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign out</span>
@@ -63,18 +63,18 @@ export default function OnboardingView({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[480px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-6 sm:p-8">
+        <div className="w-full max-w-[480px] rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-6 sm:p-8">
           <div className="mb-6">
-            <h1 className="text-xl sm:text-2xl font-medium tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A]">
               Set up your profile
             </h1>
-            <p className="mt-1.5 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
+            <p className="mt-1.5 text-sm text-[#475569]">
               Your details are linked to your Google Account so you only do this once.
             </p>
           </div>
 
           {/* Locked Google Account chip */}
-          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] px-3.5 py-2.5">
+          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-2.5">
             {user?.photoURL ? (
               <img
                 src={user.photoURL}
@@ -83,22 +83,21 @@ export default function OnboardingView({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-8 h-8 rounded-full bg-[#1a73e8] text-white flex items-center justify-center text-xs font-medium">
+              <div className="w-8 h-8 rounded-full bg-[#1A73E8] text-white flex items-center justify-center text-xs font-medium">
                 {(user?.email || "U")[0].toUpperCase()}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+              <p className="text-xs font-medium text-[#94A3B8]">
                 Google Account (Unique ID)
               </p>
-              <p className="text-sm font-medium truncate">{user?.email}</p>
+              <p className="text-sm font-medium text-[#0F172A] truncate">{user?.email}</p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Full Name */}
             <div>
-              <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+              <label className="block text-xs font-medium text-[#475569] mb-1.5">
                 Full name
               </label>
               <input
@@ -106,15 +105,14 @@ export default function OnboardingView({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your name"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1A73E8]"
                 required
               />
             </div>
 
-            {/* Age & Gender */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
                   Age
                 </label>
                 <input
@@ -124,13 +122,13 @@ export default function OnboardingView({
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
                   placeholder="20"
-                  className="w-full h-11 px-3.5 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1A73E8]"
                   required
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
                   Gender
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -143,8 +141,8 @@ export default function OnboardingView({
                         onClick={() => setGender(option)}
                         className={`h-11 px-3 rounded-xl border text-xs font-medium transition-colors ${
                           selected
-                            ? "border-[#1a73e8] bg-[#e8f0fe] text-[#1a73e8] dark:border-[#8ab4f8] dark:bg-[#1a73e8]/20 dark:text-[#8ab4f8]"
-                            : "border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+                            ? "border-[#1A73E8] bg-[#E8F0FE] text-[#1967D2]"
+                            : "border-slate-200 bg-[#F8FAFC] text-[#0F172A] hover:bg-white"
                         }`}
                       >
                         {option}
@@ -155,9 +153,8 @@ export default function OnboardingView({
               </div>
             </div>
 
-            {/* Address (typed only) */}
             <div>
-              <label className="block text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] mb-1.5">
+              <label className="block text-xs font-medium text-[#475569] mb-1.5">
                 Address
               </label>
               <textarea
@@ -165,25 +162,24 @@ export default function OnboardingView({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Type your hostel, room number, PG, or street address"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-sm resize-none focus:outline-none focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] resize-none focus:outline-none focus:border-[#1A73E8]"
                 required
               />
             </div>
 
-            {/* Location Access */}
-            <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] p-3.5">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {locationState.status === "granted" ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#188038] dark:text-[#81c995] shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
                   ) : locationState.status === "error" ? (
-                    <AlertCircle className="w-5 h-5 text-[#d93025] dark:text-[#f28b82] shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0" />
                   ) : (
-                    <MapPin className="w-5 h-5 text-[#1a73e8] dark:text-[#8ab4f8] shrink-0" />
+                    <MapPin className="w-5 h-5 text-[#1A73E8] shrink-0" />
                   )}
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">Location access</p>
-                    <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
+                    <p className="text-sm font-medium text-[#0F172A]">Location access</p>
+                    <p className="text-xs text-[#475569] truncate">
                       {locationState.status === "granted"
                         ? "GPS location granted"
                         : locationState.status === "requesting"
@@ -198,7 +194,7 @@ export default function OnboardingView({
                     type="button"
                     onClick={onRequestLocation}
                     disabled={locationState.status === "requesting"}
-                    className="shrink-0 px-3.5 py-1.5 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] text-xs font-medium hover:bg-[#d2e3fc] dark:hover:bg-[#1a73e8]/30 disabled:opacity-60"
+                    className="shrink-0 px-3.5 py-1.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-medium hover:bg-[#d2e3fc] disabled:opacity-60"
                   >
                     {locationState.status === "requesting" ? "Checking..." : "Allow"}
                   </button>
@@ -207,7 +203,7 @@ export default function OnboardingView({
             </div>
 
             {displayError && (
-              <div className="rounded-xl bg-[#fce8e6] dark:bg-[#5c2b29] px-3.5 py-2.5 text-xs text-[#c5221f] dark:text-[#f28b82]">
+              <div className="rounded-xl bg-[#FEE2E2] px-3.5 py-2.5 text-xs text-[#DC2626]">
                 {displayError}
               </div>
             )}
@@ -215,7 +211,7 @@ export default function OnboardingView({
             <button
               type="submit"
               disabled={saving}
-              className="w-full h-11 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:hover:bg-[#aecbfa] text-white dark:text-[#041e49] text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-11 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-sm font-medium shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {saving ? "Saving..." : "Save and continue"}
             </button>

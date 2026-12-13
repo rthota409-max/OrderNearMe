@@ -25,34 +25,34 @@ function GoogleLogo() {
 
 export default function LoginView({ onSignIn, loading, error }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#ffffff] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3]">
+    <div className="min-h-screen flex flex-col text-[#0F172A]">
       <header className="px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#1a73e8] flex items-center justify-center text-white font-semibold text-sm tracking-tight">
+          <div className="w-8 h-8 rounded-xl bg-[#1A73E8] shadow-sm flex items-center justify-center text-white font-semibold text-sm tracking-tight">
             ONM
           </div>
-          <span className="text-[19px] font-medium tracking-tight text-[#1f1f1f] dark:text-[#e3e3e3]">
+          <span className="text-[19px] font-semibold tracking-tight text-[#0F172A]">
             OrderNearMe
           </span>
         </div>
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[420px] rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 sm:p-10">
+        <div className="w-full max-w-[420px] rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm p-8 sm:p-10">
           <div className="flex flex-col items-center text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#e8f0fe] dark:bg-[#1a73e8]/20 text-[#1a73e8] dark:text-[#8ab4f8] flex items-center justify-center font-semibold text-base mb-5">
+            <div className="w-12 h-12 rounded-2xl bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center font-semibold text-base mb-5">
               ONM
             </div>
 
-            <h1 className="text-2xl sm:text-[26px] font-medium tracking-tight text-[#1f1f1f] dark:text-[#e3e3e3]">
+            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#0F172A]">
               Sign in to OrderNearMe
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#5f6368] dark:text-[#9aa0a6]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
               Use your Google Account to get started. One account keeps your profile verified and unique.
             </p>
 
             {error && (
-              <div className="mt-5 w-full rounded-xl bg-[#fce8e6] dark:bg-[#5c2b29] px-4 py-3 text-left text-xs text-[#c5221f] dark:text-[#f28b82]">
+              <div className="mt-5 w-full rounded-xl bg-[#FEE2E2] px-4 py-3 text-left text-xs text-[#DC2626]">
                 {error}
               </div>
             )}
@@ -61,13 +61,13 @@ export default function LoginView({ onSignIn, loading, error }) {
               type="button"
               onClick={onSignIn}
               disabled={loading}
-              className="mt-7 w-full h-12 rounded-full border border-[#dadce0] dark:border-[#5f6368] bg-white dark:bg-[#131314] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-[#1f1f1f] dark:text-[#e3e3e3] font-medium text-sm flex items-center justify-center gap-3 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="mt-7 w-full h-12 rounded-full border border-slate-200 bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-medium text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow transition-all disabled:opacity-60 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
             >
               <GoogleLogo />
               <span>{loading ? "Signing in..." : "Continue with Google"}</span>
             </button>
 
-            <p className="mt-6 text-xs text-[#5f6368] dark:text-[#9aa0a6] leading-relaxed">
+            <p className="mt-6 text-xs text-[#94A3B8] leading-relaxed">
               Location access is requested next to match you with nearby orders.
             </p>
           </div>

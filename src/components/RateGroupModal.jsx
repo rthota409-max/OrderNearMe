@@ -23,7 +23,6 @@ export default function RateGroupModal({
   const rateableMembers = useMemo(() => {
     const raw = Array.isArray(group?.members) ? group.members.filter(Boolean) : [];
     const others = raw.filter((m) => m.uid && m.uid !== user?.uid);
-    // Pin host first for non-host members
     return others.sort((a, b) => {
       const aHost = a.role === "creator" || a.uid === hostUid;
       const bHost = b.role === "creator" || b.uid === hostUid;
@@ -133,12 +132,12 @@ export default function RateGroupModal({
   if (!group) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+      <div className="w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-lg font-medium">Rate Group Members</h3>
-            <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] mt-0.5 capitalize">
+            <h3 className="text-lg font-semibold text-[#0F172A]">Rate Group Members</h3>
+            <p className="text-xs text-[#475569] mt-0.5 capitalize">
               {group.platform} order closed ·{" "}
               {isHost
                 ? "Ratings are optional for the host"
@@ -151,7 +150,7 @@ export default function RateGroupModal({
               onClick={handleSkip}
               disabled={skipping || submitting}
               aria-label="Close rating modal"
-              className="p-1.5 rounded-full text-[#5f6368] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c]"
+              className="p-1.5 rounded-full text-[#475569] hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
@@ -172,30 +171,29 @@ export default function RateGroupModal({
             return (
               <div
                 key={member.uid}
-                className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#131314] p-4 space-y-3"
+                className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex items-center gap-2">
-                    <p className="text-sm font-medium truncate">{member.name}</p>
+                    <p className="text-sm font-semibold text-[#0F172A] truncate">{member.name}</p>
                     {memberIsHost && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#e8f0fe] dark:bg-[#1a73e8]/25 text-[#1a73e8] dark:text-[#8ab4f8] text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#E8F0FE] text-[#1967D2] text-[10px] font-semibold">
                         Host
                       </span>
                     )}
                   </div>
 
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                       isRequiredRow
-                        ? "bg-[#fce8e6] dark:bg-[#5c2b29] text-[#c5221f] dark:text-[#f28b82]"
-                        : "bg-[#e8eaed] dark:bg-[#282a2c] text-[#5f6368] dark:text-[#9aa0a6]"
+                        ? "bg-[#FEE2E2] text-[#DC2626]"
+                        : "bg-slate-200/70 text-[#475569]"
                     }`}
                   >
                     {isRequiredRow ? "Required" : "Optional"}
                   </span>
                 </div>
 
-                {/* 1-5 Star Selector */}
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3, 4, 5].map((value) => {
                     const active = value <= stars;
@@ -205,26 +203,25 @@ export default function RateGroupModal({
                         type="button"
                         onClick={() => handleSelectStars(member.uid, value)}
                         aria-label={`Rate ${member.name} ${value} stars`}
-                        className="p-1 rounded-lg hover:bg-[#e8eaed] dark:hover:bg-[#282a2c] transition-colors"
+                        className="p-1 rounded-lg hover:bg-slate-200/60 transition-colors"
                       >
                         <Star
                           className={`w-6 h-6 ${
                             active
-                              ? "text-[#f9ab00] fill-[#f9ab00]"
-                              : "text-[#dadce0] dark:text-[#5f6368]"
+                              ? "text-[#D97706] fill-[#D97706]"
+                              : "text-slate-300"
                           }`}
                         />
                       </button>
                     );
                   })}
                   {stars > 0 && (
-                    <span className="ml-2 text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                    <span className="ml-2 text-xs font-medium text-[#475569]">
                       {stars}★
                     </span>
                   )}
                 </div>
 
-                {/* Conditional Reason / Note */}
                 {stars > 0 && (
                   <div className="space-y-2 pt-1">
                     {needsReason && (
@@ -234,7 +231,7 @@ export default function RateGroupModal({
                             key={chip}
                             type="button"
                             onClick={() => handleSelectChip(member.uid, chip)}
-                            className="px-2.5 py-1 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] hover:bg-[#e8f0fe] dark:hover:bg-[#1a73e8]/20 text-[11px] text-[#5f6368] dark:text-[#9aa0a6]"
+                            className="px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-[#E8F0FE] hover:text-[#1967D2] text-[11px] text-[#475569]"
                           >
                             {chip}
                           </button>
@@ -253,15 +250,15 @@ export default function RateGroupModal({
                           ? "Reason (Required for ratings below 5★)"
                           : "Add a note (Optional)"
                       }
-                      className={`w-full h-10 px-3 rounded-xl border bg-white dark:bg-[#1e1f20] text-xs focus:outline-none ${
+                      className={`w-full h-10 px-3 rounded-xl border bg-white text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none ${
                         missingReason
-                          ? "border-[#d93025] dark:border-[#f28b82] focus:border-[#d93025]"
-                          : "border-[#dadce0] dark:border-[#3c4043] focus:border-[#1a73e8] dark:focus:border-[#8ab4f8]"
+                          ? "border-[#DC2626] focus:border-[#DC2626]"
+                          : "border-slate-200 focus:border-[#1A73E8]"
                       }`}
                     />
 
                     {missingReason && (
-                      <p className="text-[11px] text-[#d93025] dark:text-[#f28b82]">
+                      <p className="text-[11px] text-[#DC2626]">
                         Reason is required for ratings below 5★.
                       </p>
                     )}
@@ -272,7 +269,7 @@ export default function RateGroupModal({
           })}
 
           {error && (
-            <div className="rounded-xl bg-[#fce8e6] dark:bg-[#5c2b29] px-3.5 py-2.5 text-xs text-[#c5221f] dark:text-[#f28b82]">
+            <div className="rounded-xl bg-[#FEE2E2] px-3.5 py-2.5 text-xs text-[#DC2626]">
               {error}
             </div>
           )}
@@ -283,7 +280,7 @@ export default function RateGroupModal({
                 type="button"
                 onClick={handleSkip}
                 disabled={skipping || submitting}
-                className="flex-1 h-10 rounded-full border border-[#dadce0] dark:border-[#3c4043] text-xs font-medium hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] disabled:opacity-60"
+                className="flex-1 h-10 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#475569] hover:bg-slate-50 disabled:opacity-60"
               >
                 {skipping ? "Skipping..." : "Skip"}
               </button>
@@ -291,7 +288,7 @@ export default function RateGroupModal({
             <button
               type="submit"
               disabled={submitting || skipping || !liveValidation.valid}
-              className="flex-1 h-10 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] dark:bg-[#8ab4f8] dark:text-[#041e49] text-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 h-10 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? "Submitting..." : "Submit Ratings"}
             </button>
