@@ -67,6 +67,7 @@ export async function createOrder({ user, profile, coords, input }) {
     ownerId: user.uid,
     creatorName: profile?.name || user.displayName || "User",
     creatorAddress: profile?.address || "",
+    hostGender: profile?.gender || "",
     orderType,
     scheduledTime,
     platform,

@@ -135,6 +135,11 @@ export default function OrderCard({
               <Star className="w-3.5 h-3.5 fill-current" />
               5.0
             </span>
+            {order.hostGender && (
+              <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                {order.hostGender}
+              </span>
+            )}
           </div>
           <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] flex items-center gap-1 truncate mt-0.5">
             <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -196,9 +201,19 @@ export default function OrderCard({
                   className="rounded-xl border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] p-3 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-medium truncate">
-                      {req.requesterName} · ₹{req.contributionAmount}
-                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-xs sm:text-sm font-medium truncate">
+                        {req.requesterName}
+                      </p>
+                      {req.requesterGender && (
+                        <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
+                          {req.requesterGender}
+                        </span>
+                      )}
+                      <span className="text-xs sm:text-sm font-medium text-[#1a73e8] dark:text-[#8ab4f8]">
+                        · ₹{req.contributionAmount}
+                      </span>
+                    </div>
                     <p className="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">
                       {req.requesterAddress}
                       {req.itemNote ? ` · ${req.itemNote}` : ""}

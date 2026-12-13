@@ -86,6 +86,7 @@ export async function sendJoinRequest({ user, profile, order, input }) {
     requesterId: user.uid,
     requesterName: profile?.name || user.displayName || "User",
     requesterAddress: profile?.address || "",
+    requesterGender: profile?.gender || "",
     contributionAmount,
     itemNote,
     status: "pending",
