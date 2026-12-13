@@ -62,7 +62,7 @@ const STEPS = [
     num: "04",
     icon: Receipt,
     title: "Split & Rate",
-    desc: "Enter final taxes, fees, and coupons once for an automatic proportional bill split, track paid status via UPI, and rate the group afterward.",
+    desc: "Optionally enter taxes, fees, and coupons to calculate each person's share by cart %, settle directly however you prefer, and rate the group afterward.",
   },
 ];
 
@@ -79,8 +79,8 @@ const FEATURES = [
   },
   {
     icon: Receipt,
-    title: "Automatic Bill Split",
-    desc: "Enter total taxes, fees, and coupon discounts once—the built-in calculator splits every rupee by cart percentage with 1-tap UPI copy and paid status tracking.",
+    title: "Optional Bill Calculator",
+    desc: "Want quick math? Optionally enter total taxes, fees, and coupons to see each person's share by cart %, copy a host's UPI ID if shared, or use a manual paid checklist—or split on your own.",
   },
   {
     icon: SlidersHorizontal,
@@ -94,8 +94,8 @@ const FEATURES = [
   },
   {
     icon: Star,
-    title: "Verified Profiles & Ratings",
-    desc: "Google sign-in, visible star ratings, optional gender badges on orders and requests, and required reasons for ratings below 5★ help everyone choose who they feel comfortable ordering with.",
+    title: "Google Sign-In & Ratings",
+    desc: "Google sign-in, visible star ratings, optional gender badges on orders and requests, and required reasons for ratings below 5★ help everyone decide who they feel comfortable ordering with.",
   },
 ];
 
@@ -110,11 +110,11 @@ const FAQS = [
   },
   {
     q: "Who can see my profile?",
-    a: "Only signed-in users nearby can see your name, star rating, and optional gender badge when you post an order or send a join request.",
+    a: "Only signed-in users nearby can see your display name, star rating, optional gender badge, and the hostel or building label you entered when coordinating an order.",
   },
   {
     q: "How do payments and accountability work?",
-    a: "Members pay the host directly via UPI using the split summary. Hosts can set an optional Max cap, track paid status, and members rate each other after closing the group (with reasons required for ratings below 5★).",
+    a: "OrderNearMe does not process, hold, or verify payments. After forming a group, members settle directly with each other however they choose—in person, cash, or UPI. The in-app bill split calculator and paid checklist are completely optional helpers. Hosts can also set an optional Max cap, and members can rate each other after closing the group (with reasons required for ratings below 5★).",
   },
 ];
 
@@ -201,7 +201,7 @@ export default function LoginView({ onSignIn, loading, error }) {
               </h1>
 
               <p className="text-base sm:text-lg text-[#334155] leading-relaxed max-w-2xl">
-                Need just a few items from Blinkit, Swiggy Instamart, or Zepto? Find people within 150 meters ordering right now—combine carts to reach free-delivery minimums, cut per-person fees, and split every rupee fairly.
+                Need just a few items from Blinkit, Swiggy Instamart, or Zepto? Find people within 150 meters ordering right now—combine carts to reach free-delivery minimums, reduce per-person fees, and optionally calculate each person&apos;s share.
               </p>
 
               {/* Supported Platform Pills + Secondary CTA */}
@@ -240,12 +240,12 @@ export default function LoginView({ onSignIn, loading, error }) {
                 <span className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1.5">
                   <Receipt className="w-4 h-4 text-[#1A73E8]" />
-                  Fair Bill Split
+                  Optional Bill Split
                 </span>
                 <span className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#1A73E8]" />
-                  Verified Ratings
+                  Member Ratings
                 </span>
               </div>
 
@@ -308,7 +308,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                     Sign in to OrderNearMe
                   </h2>
                   <p className="mt-2 text-sm text-[#334155] leading-relaxed">
-                    Use your Google account to keep every profile verified and accountable.
+                    Sign in with Google to get started and keep your profile consistent across orders.
                   </p>
 
                   {error && (
@@ -519,7 +519,7 @@ export default function LoginView({ onSignIn, loading, error }) {
                 Terms of Service
               </button>
               <a
-                href="mailto:support@ordernearme.app"
+                href="mailto:rthota409@gmail.com"
                 className="hover:text-[#1A73E8] transition-colors"
               >
                 Contact
@@ -553,7 +553,7 @@ export default function LoginView({ onSignIn, loading, error }) {
             {legalModal === "privacy" ? (
               <div className="space-y-2.5 text-sm text-[#334155] leading-relaxed">
                 <p>
-                  OrderNearMe uses Google Authentication so each person has one verified profile tied to their Google account.
+                  OrderNearMe uses Google Authentication so each user signs in with a profile tied to their Google account.
                 </p>
                 <p>
                   Your GPS location is used solely to calculate distance and display active orders within 150 meters. Exact coordinates are never publicly shown to other users.
@@ -565,10 +565,10 @@ export default function LoginView({ onSignIn, loading, error }) {
             ) : (
               <div className="space-y-2.5 text-sm text-[#334155] leading-relaxed">
                 <p>
-                  OrderNearMe is a peer-to-peer coordination and bill-splitting tool for nearby users. It does not place, process, or track deliveries.
+                  OrderNearMe is a peer-to-peer coordination tool for nearby users. It does not place, process, or track deliveries, and it does not process, hold, or guarantee any payments.
                 </p>
                 <p>
-                  Hosts place combined orders directly on third-party delivery apps (Blinkit, Swiggy Instamart, or Zepto), and members settle their split shares directly with the host via UPI.
+                  Hosts place combined orders directly on third-party delivery apps (Blinkit, Swiggy Instamart, or Zepto). Members are solely responsible for how they settle amounts with each other (in person, cash, UPI, or otherwise); the in-app bill split calculator is provided purely as an optional convenience.
                 </p>
                 <p>
                   OrderNearMe is not affiliated with, endorsed by, or partnered with Blinkit, Swiggy Instamart, or Zepto.
