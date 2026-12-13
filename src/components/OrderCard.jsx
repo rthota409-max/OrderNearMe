@@ -9,6 +9,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import {
+  canFormGroup,
   MAX_EXTENSIONS,
   MAX_SEATS,
   PLATFORMS,
@@ -53,6 +54,7 @@ export default function OrderCard({
 
   const platformMeta = PLATFORMS.find((p) => p.id === order.platform);
   const memberCount = order.memberCount || 1;
+  const hasGroupMembers = canFormGroup(memberCount);
   const targetCart = order.targetCart || order.myAmount || 0;
   const acceptedCart = order.acceptedCartValue ?? order.currentCart ?? order.myAmount ?? 0;
   const needed = Math.max(0, targetCart - acceptedCart);
@@ -236,21 +238,32 @@ export default function OrderCard({
           </div>
 
           {/* Primary full-width CTA: Close & Form Group */}
-          <button
-            type="button"
-            disabled={busyAction === "form-group"}
-            onClick={() =>
-              runAction("form-group", () =>
-                onCloseAndFormGroup({ orderId: order.id, groupId: order.groupId })
-              )
-            }
-            className="w-full h-11 rounded-full bg-[#188038] hover:bg-[#137333] dark:bg-[#81c995] dark:text-[#042f13] text-white text-sm font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60"
-          >
-            <CheckCheck className="w-4 h-4" />
-            <span>
-              {busyAction === "form-group" ? "Opening group..." : "Close & Form Group"}
-            </span>
-          </button>
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              disabled={!hasGroupMembers || busyAction === "form-group"}
+              onClick={() =>
+                runAction("form-group", () =>
+                  onCloseAndFormGroup({
+                    orderId: order.id,
+                    groupId: order.groupId,
+                    memberCount,
+                  })
+                )
+              }
+              className="w-full h-11 rounded-full bg-[#188038] hover:bg-[#137333] dark:bg-[#81c995] dark:text-[#042f13] text-white text-sm font-medium inline-flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              <CheckCheck className="w-4 h-4" />
+              <span>
+                {busyAction === "form-group" ? "Opening group..." : "Close & Form Group"}
+              </span>
+            </button>
+            {!hasGroupMembers && (
+              <p className="text-[11px] text-center text-[#5f6368] dark:text-[#9aa0a6]">
+                Need at least 2 members to form a group. Use &ldquo;Order alone&rdquo; if nobody joined.
+              </p>
+            )}
+          </div>
 
           {/* Secondary 4-button row: +5 Min | Share | Order alone | X */}
           <div className="flex items-center gap-2">

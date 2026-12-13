@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { MessageSquare, X } from "lucide-react";
-import { PLATFORMS, isGroupActive } from "../constants/platforms";
+import { PLATFORMS, isPastGroupHistory } from "../constants/platforms";
 import { subscribeGroupMessages } from "../services/groupService";
 
 export default function HistoryView({ user, groups }) {
@@ -8,7 +8,7 @@ export default function HistoryView({ user, groups }) {
   const [messages, setMessages] = useState([]);
 
   const nowMs = Date.now();
-  const pastGroups = groups.filter((g) => !isGroupActive(g, nowMs));
+  const pastGroups = groups.filter((g) => isPastGroupHistory(g, nowMs));
 
   useEffect(() => {
     if (!selectedGroup?.id) {

@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -10,9 +11,9 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import {
+  canFormGroup,
   EXTENSION_MS,
   MAX_EXTENSIONS,
-  ORDER_EXPIRY_MS,
 } from "../constants/platforms";
 import { validateOrderInput } from "./orderValidation";
 
@@ -141,8 +142,38 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
   }
 }
 
-export async function closeAndFormGroup({ orderId, groupId }) {
+export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
   const nowMs = Date.now();
+
+  let resolvedMemberCount = Number(memberCount || 0);
+  if (orderId && resolvedMemberCount < 2) {
+    try {
+      const snap = await getDoc(doc(db, "orders", orderId));
+      if (snap.exists()) {
+        resolvedMemberCount = Number(snap.data().memberCount || 1);
+      }
+    } catch {
+      // Fall back to passed memberCount
+    }
+  }
+
+  if (!canFormGroup(resolvedMemberCount)) {
+    if (orderId) {
+      await updateDoc(doc(db, "orders", orderId), {
+        status: "ordered_alone",
+        closedAtMs: nowMs,
+      });
+    }
+    if (groupId) {
+      await updateDoc(doc(db, "groups", groupId), {
+        status: "solo_closed",
+        isSolo: true,
+        closedAtMs: nowMs,
+      });
+    }
+    return { formedGroup: false };
+  }
+
   if (orderId) {
     await updateDoc(doc(db, "orders", orderId), {
       status: "matched",
@@ -155,6 +186,7 @@ export async function closeAndFormGroup({ orderId, groupId }) {
       lockedAtMs: nowMs,
     });
   }
+  return { formedGroup: true };
 }
 
 export async function extendOrderTime(order) {
@@ -189,7 +221,8 @@ export async function cancelOrOrderAlone({ orderId, groupId, reason = "cancelled
   }
   if (groupId) {
     await updateDoc(doc(db, "groups", groupId), {
-      status: "closed",
+      status: "solo_closed",
+      isSolo: true,
       closedAtMs: nowMs,
     });
   }

@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  canFormGroup,
   MAX_DISTANCE_METERS,
   PLATFORM_IDS,
   isGroupActive,
   isOrderActive,
+  isPastGroupHistory,
 } from "../src/constants/platforms.js";
 import { haversineMeters, isWithinRadius } from "../src/services/geo.js";
 import {
@@ -43,16 +45,30 @@ test("isOrderActive and isGroupActive respect status and 60m expiry", () => {
   );
 
   assert.equal(
-    isGroupActive({ status: "active", expiresAtMs: now + 10_000 }, now),
+    isGroupActive({ status: "active", memberIds: ["u1", "u2"], expiresAtMs: now + 10_000 }, now),
     true
   );
   assert.equal(
-    isGroupActive({ status: "active", expiresAtMs: now - 1 }, now),
+    isGroupActive({ status: "active", memberIds: ["u1"], expiresAtMs: now + 10_000 }, now),
     false
   );
   assert.equal(
-    isGroupActive({ status: "completed", expiresAtMs: now + 10_000 }, now),
+    isGroupActive({ status: "active", memberIds: ["u1", "u2"], expiresAtMs: now - 1 }, now),
     false
+  );
+  assert.equal(
+    isGroupActive({ status: "completed", memberIds: ["u1", "u2"], expiresAtMs: now + 10_000 }, now),
+    false
+  );
+  assert.equal(canFormGroup(1), false);
+  assert.equal(canFormGroup(2), true);
+  assert.equal(
+    isPastGroupHistory({ status: "solo_closed", isSolo: true, memberIds: ["u1"], expiresAtMs: now + 10_000 }, now),
+    false
+  );
+  assert.equal(
+    isPastGroupHistory({ status: "completed", memberIds: ["u1", "u2"], expiresAtMs: now + 10_000 }, now),
+    true
   );
 });
 

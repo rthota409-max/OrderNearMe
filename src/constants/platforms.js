@@ -26,12 +26,28 @@ export function isOrderActive(order, nowMs = Date.now()) {
 }
 
 export function isGroupActive(group, nowMs = Date.now()) {
-  if (!group) return false;
-  if (group.status === "completed" || group.status === "closed" || group.status === "expired") {
+  if (!group || group.isSolo) return false;
+  if ((group.memberIds?.length || 0) < 2) return false;
+  if (
+    group.status === "completed" ||
+    group.status === "closed" ||
+    group.status === "solo_closed" ||
+    group.status === "expired"
+  ) {
     return false;
   }
   if (typeof group.expiresAtMs === "number" && group.expiresAtMs <= nowMs) {
     return false;
   }
   return true;
+}
+
+export function canFormGroup(memberCount) {
+  return Number(memberCount || 0) >= 2;
+}
+
+export function isPastGroupHistory(group, nowMs = Date.now()) {
+  if (!group || group.isSolo) return false;
+  if ((group.memberIds?.length || 0) < 2) return false;
+  return !isGroupActive(group, nowMs);
 }

@@ -24,7 +24,7 @@ import {
 } from "./services/joinService";
 import { subscribeMyGroups } from "./services/groupService";
 import { subscribeNotifications } from "./services/notificationService";
-import { isGroupActive } from "./constants/platforms";
+import { isGroupActive, isOrderActive } from "./constants/platforms";
 import LoginView from "./components/LoginView";
 import OnboardingView from "./components/OnboardingView";
 import ProfileMenu from "./components/ProfileMenu";
@@ -43,6 +43,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
   const [activeTab, setActiveTab] = useState("request");
 
   const [orders, setOrders] = useState([]);
@@ -174,6 +175,20 @@ export default function App() {
     return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
   }, [myGroups, nowMs]);
 
+  const myActiveOrder = useMemo(() => {
+    if (!user?.uid) return null;
+    return (
+      orders.find(
+        (o) =>
+          (o.creatorId === user.uid || o.ownerId === user.uid) &&
+          isOrderActive(o, nowMs) &&
+          o.status !== "matched"
+      ) || null
+    );
+  }, [orders, user?.uid, nowMs]);
+
+  const hasActiveOrderOrGroup = Boolean(myActiveOrder) || Boolean(activeGroup);
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setError("");
@@ -225,9 +240,27 @@ export default function App() {
     await sendJoinRequest({ user, profile, order, input });
   };
 
-  const handleCloseAndFormGroup = async ({ orderId, groupId }) => {
-    await closeAndFormGroup({ orderId, groupId });
-    setActiveTab("rooms");
+  const showToast = useCallback((message) => {
+    setToast(message);
+    setTimeout(() => {
+      setToast((prev) => (prev === message ? "" : prev));
+    }, 4000);
+  }, []);
+
+  const handleCloseAndFormGroup = async ({ orderId, groupId, memberCount }) => {
+    const result = await closeAndFormGroup({ orderId, groupId, memberCount });
+    if (result?.formedGroup) {
+      setActiveTab("rooms");
+    } else {
+      showToast("No other members joined. Order closed — you can order alone.");
+    }
+  };
+
+  const handleOrderAlone = async ({ orderId, groupId, reason }) => {
+    await cancelOrOrderAlone({ orderId, groupId, reason });
+    if (reason === "ordered_alone") {
+      showToast("Order closed — you can order alone.");
+    }
   };
 
   if (!authReady || profileLoading) {
@@ -341,14 +374,14 @@ export default function App() {
               orders={orders}
               myRequests={myRequests}
               incomingRequests={incomingRequests}
-              hasActiveGroup={Boolean(activeGroup)}
+              hasActiveGroup={hasActiveOrderOrGroup}
               onSendJoinRequest={handleSendJoinRequest}
               onWithdrawRequest={withdrawJoinRequest}
               onRespondRequest={respondToJoinRequest}
               onCloseAndFormGroup={handleCloseAndFormGroup}
               onExtendTime={extendOrderTime}
-              onOrderAlone={cancelOrOrderAlone}
-              onCancelOrder={cancelOrOrderAlone}
+              onOrderAlone={handleOrderAlone}
+              onCancelOrder={handleOrderAlone}
               onGoToCreate={() => setActiveTab("create")}
               onGoToGroup={() => setActiveTab("rooms")}
             />
@@ -360,7 +393,7 @@ export default function App() {
           <CreateOrderView
             locationState={locationState}
             onRequestLocation={requestLocation}
-            hasActiveGroup={Boolean(activeGroup)}
+            hasActiveGroup={hasActiveOrderOrGroup}
             onCreateOrder={handleCreateOrder}
             onGoToGroup={() => setActiveTab("rooms")}
             onClose={() => setActiveTab("request")}
@@ -387,6 +420,13 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Toast confirmation */}
+      {toast && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[calc(100%-2rem)] rounded-full bg-[#202124] dark:bg-[#e3e3e3] text-white dark:text-[#1f1f1f] px-4 py-2.5 text-xs font-medium text-center shadow-lg">
+          {toast}
+        </div>
+      )}
 
       {/* Bottom Navigation Bar (Request | Create | Explore | Rooms) */}
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[#e8eaed] dark:border-[#282a2c] bg-[#ffffff]/95 dark:bg-[#131314]/95 backdrop-blur">
