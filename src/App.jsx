@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { ShoppingBag, Plus, Compass, Users, MessageSquare } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
@@ -8,11 +8,15 @@ import {
   saveUserProfile,
 } from "./services/userService";
 import {
+  cancelOrderWithNotifications,
   cancelOrOrderAlone,
   closeAndFormGroup,
   closeOrderAndGroup,
   createOrder,
   extendOrderTime,
+  handleOrderTimerExpiry,
+  leaveOrderAsJoiner,
+  removeAcceptedMember,
   subscribeOrders,
 } from "./services/orderService";
 import {
@@ -340,12 +344,43 @@ export default function App() {
     await sendJoinRequest({ user, profile, order, input });
   };
 
+  const seenNotifIdsRef = useRef(new Set());
+  const notifsInitializedRef = useRef(false);
+
   const showToast = useCallback((message) => {
     setToast(message);
     setTimeout(() => {
       setToast((prev) => (prev === message ? "" : prev));
     }, 4000);
   }, []);
+
+  // Trigger real-time toast whenever a new unread notification arrives
+  useEffect(() => {
+    if (!user?.uid) {
+      seenNotifIdsRef.current = new Set();
+      notifsInitializedRef.current = false;
+      return;
+    }
+    if (!notifsInitializedRef.current) {
+      for (const n of notifications) {
+        seenNotifIdsRef.current.add(n.id);
+      }
+      if (notifications.length > 0) {
+        notifsInitializedRef.current = true;
+      }
+      return;
+    }
+
+    const freshUnread = notifications.find(
+      (n) => !n.isRead && !seenNotifIdsRef.current.has(n.id)
+    );
+    for (const n of notifications) {
+      seenNotifIdsRef.current.add(n.id);
+    }
+    if (freshUnread) {
+      showToast(`${freshUnread.title}: ${freshUnread.body}`);
+    }
+  }, [notifications, user?.uid, showToast]);
 
   const handleCloseAndFormGroup = async ({ orderId, groupId, memberCount }) => {
     const result = await closeAndFormGroup({ orderId, groupId, memberCount });
@@ -363,6 +398,34 @@ export default function App() {
       showToast("Order closed — you can order alone.");
     }
   };
+
+  const handleCancelOrder = async (params) => {
+    await cancelOrderWithNotifications(params);
+    showToast("Order cancelled.");
+  };
+
+  const handleLeaveOrder = async ({ order, myAmount, myAcceptedRequest }) => {
+    await leaveOrderAsJoiner({
+      order,
+      user,
+      profile,
+      myAmount,
+      myAcceptedRequest,
+    });
+    showToast("You left the order.");
+  };
+
+  const handleOrderExpired = useCallback(
+    async ({ order, pendingRequests }) => {
+      const res = await handleOrderTimerExpiry({ order, pendingRequests });
+      if (res?.formedGroup) {
+        showToast("Wait timer ended — group locked for 30 minutes!");
+      } else {
+        showToast("Order wait timer expired.");
+      }
+    },
+    [showToast]
+  );
 
   const handleSubmitRatings = async ({ group, ratingsByUser }) => {
     await submitGroupRatings({
@@ -488,6 +551,7 @@ export default function App() {
               locationState={locationState}
               onRequestLocation={requestLocation}
               orders={orders}
+              myGroups={myGroups}
               myRequests={visibleMyRequests}
               incomingRequests={visibleIncomingRequests}
               hasActiveGroup={hasActiveOrderOrGroup}
@@ -497,9 +561,15 @@ export default function App() {
               onCloseAndFormGroup={handleCloseAndFormGroup}
               onExtendTime={extendOrderTime}
               onOrderAlone={handleOrderAlone}
-              onCancelOrder={handleOrderAlone}
+              onCancelOrder={handleCancelOrder}
+              onRemoveMember={removeAcceptedMember}
+              onLeaveOrder={handleLeaveOrder}
+              onOrderExpired={handleOrderExpired}
               onGoToCreate={() => setActiveTab("create")}
-              onGoToGroup={() => setActiveTab("rooms")}
+              onGoToGroup={() => {
+                setShowRoomChat(true);
+                setActiveTab("rooms");
+              }}
             />
           </div>
         )}

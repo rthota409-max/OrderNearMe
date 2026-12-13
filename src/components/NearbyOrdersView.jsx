@@ -14,6 +14,7 @@ export default function NearbyOrdersView({
   locationState,
   onRequestLocation,
   orders,
+  myGroups = [],
   myRequests,
   incomingRequests,
   hasActiveGroup,
@@ -24,6 +25,9 @@ export default function NearbyOrdersView({
   onExtendTime,
   onOrderAlone,
   onCancelOrder,
+  onRemoveMember,
+  onLeaveOrder,
+  onOrderExpired,
   onGoToCreate,
   onGoToGroup,
 }) {
@@ -65,6 +69,26 @@ export default function NearbyOrdersView({
     }
     return map;
   }, [myRequests]);
+
+  const acceptedByOrderId = useMemo(() => {
+    const map = new Map();
+    for (const req of myRequests) {
+      if (req.status === "accepted" && req.orderId) {
+        map.set(req.orderId, req);
+      }
+    }
+    return map;
+  }, [myRequests]);
+
+  const groupMembersByOrderId = useMemo(() => {
+    const map = new Map();
+    for (const g of myGroups) {
+      if (g.orderId && Array.isArray(g.members)) {
+        map.set(g.orderId, g.members);
+      }
+    }
+    return map;
+  }, [myGroups]);
 
   const handleOpenJoin = (order) => {
     if (!order || order.creatorId === user.uid || order.ownerId === user.uid) {
@@ -151,7 +175,7 @@ export default function NearbyOrdersView({
         <div className="rounded-3xl border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] p-8 text-center">
           <p className="text-base font-medium">No nearby order requests within {MAX_DISTANCE_METERS}m</p>
           <p className="mt-1 text-sm text-[#5f6368] dark:text-[#9aa0a6]">
-            Start an order and people nearby can join to split the delivery fee.
+            Start an order and people nearby can join to hit the target cart faster.
           </p>
           {!hasActiveGroup && (
             <button
@@ -171,10 +195,12 @@ export default function NearbyOrdersView({
               key={order.id}
               order={order}
               user={user}
+              groupMembers={groupMembersByOrderId.get(order.id) || []}
               pendingRequests={incomingRequests.filter(
                 (r) => r.status === "pending" && r.orderId === order.id
               )}
               myPendingRequest={pendingByOrderId.get(order.id) || null}
+              myAcceptedRequest={acceptedByOrderId.get(order.id) || null}
               hasActiveGroup={hasActiveGroup}
               onOpenJoin={handleOpenJoin}
               onWithdraw={onWithdrawRequest}
@@ -183,6 +209,9 @@ export default function NearbyOrdersView({
               onExtendTime={onExtendTime}
               onOrderAlone={onOrderAlone}
               onCancelOrder={onCancelOrder}
+              onRemoveMember={onRemoveMember}
+              onLeaveOrder={onLeaveOrder}
+              onOrderExpired={onOrderExpired}
               onOpenGroup={onGoToGroup}
             />
           ))}

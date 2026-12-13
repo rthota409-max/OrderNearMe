@@ -149,13 +149,30 @@ export async function respondToJoinRequest({ req, decision }) {
     throw new Error("Invalid decision.");
   }
 
-  await updateDoc(doc(db, "joinRequests", req.id), {
-    status: decision,
-    respondedAtMs: Date.now(),
-  });
-
   if (decision === "accepted") {
     const nowMs = Date.now();
+
+    if (req.orderId) {
+      const orderSnap = await getDoc(doc(db, "orders", req.orderId));
+      if (orderSnap.exists()) {
+        const orderData = orderSnap.data();
+        const currentTotal =
+          orderData.acceptedCartValue ?? orderData.currentCart ?? orderData.myAmount ?? 0;
+        if (
+          typeof orderData.maxCap === "number" &&
+          currentTotal + (req.contributionAmount || 0) > orderData.maxCap
+        ) {
+          throw new Error(
+            `Cannot accept: exceeds Max Cap of ₹${orderData.maxCap}.`
+          );
+        }
+      }
+    }
+
+    await updateDoc(doc(db, "joinRequests", req.id), {
+      status: decision,
+      respondedAtMs: nowMs,
+    });
 
     if (req.groupId) {
       const groupRef = doc(db, "groups", req.groupId);
@@ -167,6 +184,8 @@ export async function respondToJoinRequest({ req, decision }) {
         uid: req.requesterId,
         name: req.requesterName || "Member",
         address: req.requesterAddress || "",
+        gender: req.requesterGender || "",
+        itemNote: req.itemNote || "",
         amount: req.contributionAmount || 0,
         role: "member",
       };
@@ -208,6 +227,11 @@ export async function respondToJoinRequest({ req, decision }) {
         acceptedCartValue: increment(req.contributionAmount || 0),
       });
     }
+  } else {
+    await updateDoc(doc(db, "joinRequests", req.id), {
+      status: decision,
+      respondedAtMs: Date.now(),
+    });
   }
 
   await createNotification({
@@ -215,8 +239,8 @@ export async function respondToJoinRequest({ req, decision }) {
     title: decision === "accepted" ? "Request accepted" : "Request declined",
     body:
       decision === "accepted"
-        ? `You were accepted into the ${req.platform || ""} group.`
-        : `Your request for ${req.platform || "this"} order was declined.`,
+        ? `Your ₹${req.contributionAmount || 0} request was accepted! Open Active Order to chat.`
+        : `Your request to join ${req.platform || "this"} order was declined.`,
     type: decision === "accepted" ? "accepted" : "rejected",
   });
 }

@@ -1,7 +1,9 @@
 import {
+  arrayRemove,
   collection,
   doc,
   getDoc,
+  increment,
   onSnapshot,
   orderBy,
   query,
@@ -15,8 +17,10 @@ import {
   canFormGroup,
   EXTENSION_MS,
   MAX_EXTENSIONS,
+  PLATFORMS,
 } from "../constants/platforms";
 import { validateOrderInput } from "./orderValidation";
+import { createNotification } from "./notificationService";
 
 export { validateOrderInput };
 
@@ -236,4 +240,238 @@ export async function cancelOrOrderAlone({ orderId, groupId, reason = "cancelled
       closedAtMs: nowMs,
     });
   }
+}
+
+export async function cancelOrderWithNotifications({
+  order,
+  pendingRequests = [],
+  reason = "",
+  note = "",
+  mode = "cancelled",
+}) {
+  if (!order?.id) return;
+  const nowMs = Date.now();
+  const platformName =
+    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const reasonLabel = [reason, note].filter(Boolean).join(" — ");
+  const reasonSuffix = reasonLabel ? ` (Reason: ${reasonLabel})` : "";
+
+  await updateDoc(doc(db, "orders", order.id), {
+    status: mode,
+    cancelReason: reasonLabel,
+    closedAtMs: nowMs,
+  });
+
+  if (order.groupId) {
+    await updateDoc(doc(db, "groups", order.groupId), {
+      status: "closed",
+      isSolo: (order.memberCount || 1) < 2,
+      closedAtMs: nowMs,
+    });
+  }
+
+  const acceptedIds = Array.isArray(order.acceptedRequesterIds)
+    ? order.acceptedRequesterIds
+    : [];
+  const pendingIds = pendingRequests
+    .filter((r) => r.orderId === order.id && r.status === "pending")
+    .map((r) => r.requesterId);
+  const recipientIds = Array.from(new Set([...acceptedIds, ...pendingIds])).filter(
+    (uid) => uid && uid !== order.creatorId
+  );
+
+  await Promise.all([
+    ...recipientIds.map((recipientId) =>
+      createNotification({
+        recipientId,
+        title: "Order cancelled",
+        body: `${order.creatorName || "Host"} cancelled the ${platformName} order${reasonSuffix}.`,
+        type: "order_cancelled",
+      })
+    ),
+    ...pendingRequests
+      .filter((r) => r.orderId === order.id && r.status === "pending")
+      .map((r) =>
+        updateDoc(doc(db, "joinRequests", r.id), {
+          status: "expired",
+          updatedAtMs: nowMs,
+        })
+      ),
+  ]);
+}
+
+export async function removeAcceptedMember({ order, member }) {
+  if (!order?.id || !member?.uid) return;
+  const amount = Math.max(0, Number(member.amount) || 0);
+  const platformName =
+    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+
+  await updateDoc(doc(db, "orders", order.id), {
+    acceptedRequesterIds: arrayRemove(member.uid),
+    memberCount: increment(-1),
+    participantCount: increment(-1),
+    currentCart: increment(-amount),
+    acceptedCartValue: increment(-amount),
+  });
+
+  if (order.groupId) {
+    const groupRef = doc(db, "groups", order.groupId);
+    const groupSnap = await getDoc(groupRef);
+    if (groupSnap.exists()) {
+      const existing = groupSnap.data();
+      const nextMembers = (existing.members || []).filter(
+        (m) => m.uid !== member.uid
+      );
+      const nextMemberIds = (existing.memberIds || []).filter(
+        (uid) => uid !== member.uid
+      );
+      const groupUpdate = {
+        members: nextMembers,
+        memberIds: nextMemberIds,
+        currentCart: increment(-amount),
+      };
+      if (nextMemberIds.length < 2) {
+        groupUpdate.activeGroupExpiresAt = null;
+      }
+      await updateDoc(groupRef, groupUpdate);
+    }
+  }
+
+  await createNotification({
+    recipientId: member.uid,
+    title: "Removed from order",
+    body: `You were removed from ${order.creatorName || "the host"}'s ${platformName} order.`,
+    type: "removed",
+  });
+}
+
+export async function leaveOrderAsJoiner({
+  order,
+  user,
+  profile,
+  myAmount = 0,
+  myAcceptedRequest = null,
+}) {
+  if (!order?.id || !user?.uid) return;
+  const amount = Math.max(0, Number(myAmount) || 0);
+  const platformName =
+    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const userName = profile?.name || user.displayName || "A member";
+
+  await updateDoc(doc(db, "orders", order.id), {
+    acceptedRequesterIds: arrayRemove(user.uid),
+    memberCount: increment(-1),
+    participantCount: increment(-1),
+    currentCart: increment(-amount),
+    acceptedCartValue: increment(-amount),
+  });
+
+  if (order.groupId) {
+    const groupRef = doc(db, "groups", order.groupId);
+    const groupSnap = await getDoc(groupRef);
+    if (groupSnap.exists()) {
+      const existing = groupSnap.data();
+      const nextMembers = (existing.members || []).filter(
+        (m) => m.uid !== user.uid
+      );
+      const nextMemberIds = (existing.memberIds || []).filter(
+        (uid) => uid !== user.uid
+      );
+      const groupUpdate = {
+        members: nextMembers,
+        memberIds: nextMemberIds,
+        currentCart: increment(-amount),
+      };
+      if (nextMemberIds.length < 2) {
+        groupUpdate.activeGroupExpiresAt = null;
+      }
+      await updateDoc(groupRef, groupUpdate);
+    }
+  }
+
+  if (myAcceptedRequest?.id) {
+    await updateDoc(doc(db, "joinRequests", myAcceptedRequest.id), {
+      status: "left",
+      updatedAtMs: Date.now(),
+    });
+  }
+
+  await createNotification({
+    recipientId: order.ownerId || order.creatorId,
+    title: "Member left order",
+    body: `${userName} left your ${platformName} order (-₹${amount}).`,
+    type: "member_left",
+  });
+}
+
+export async function handleOrderTimerExpiry({ order, pendingRequests = [] }) {
+  if (!order?.id) return { formedGroup: false };
+  const nowMs = Date.now();
+  const memberCount = order.memberCount || 1;
+  const platformName =
+    PLATFORMS.find((p) => p.id === order.platform)?.name || order.platform;
+  const orderPending = pendingRequests.filter(
+    (r) => r.orderId === order.id && r.status === "pending"
+  );
+
+  if (memberCount >= 2) {
+    const result = await closeAndFormGroup({
+      orderId: order.id,
+      groupId: order.groupId,
+      memberCount,
+    });
+    const acceptedIds = Array.isArray(order.acceptedRequesterIds)
+      ? order.acceptedRequesterIds
+      : [];
+    await Promise.all([
+      ...acceptedIds.map((uid) =>
+        createNotification({
+          recipientId: uid,
+          title: "Group locked & active",
+          body: `Wait timer ended — your ${platformName} group is now locked for 30 minutes.`,
+          type: "group_locked",
+        })
+      ),
+      ...orderPending.map(async (r) => {
+        await updateDoc(doc(db, "joinRequests", r.id), {
+          status: "expired",
+          updatedAtMs: nowMs,
+        });
+        await createNotification({
+          recipientId: r.requesterId,
+          title: "Order expired",
+          body: `The ${platformName} order timer expired before your request was accepted.`,
+          type: "order_expired",
+        });
+      }),
+    ]);
+    return result;
+  }
+
+  await cancelOrOrderAlone({
+    orderId: order.id,
+    groupId: order.groupId,
+    reason: "expired",
+  });
+  await Promise.all([
+    createNotification({
+      recipientId: order.creatorId || order.ownerId,
+      title: "Order expired",
+      body: `Your ${platformName} order expired with no accepted members.`,
+      type: "order_expired",
+    }),
+    ...orderPending.map(async (r) => {
+      await updateDoc(doc(db, "joinRequests", r.id), {
+        status: "expired",
+        updatedAtMs: nowMs,
+      });
+      await createNotification({
+        recipientId: r.requesterId,
+        title: "Order expired",
+        body: `The ${platformName} order you requested to join has expired.`,
+        type: "order_expired",
+      });
+    }),
+  ]);
+  return { formedGroup: false };
 }

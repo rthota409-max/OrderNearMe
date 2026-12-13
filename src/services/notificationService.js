@@ -61,3 +61,17 @@ export async function markNotificationRead(notificationId) {
     readAtMs: Date.now(),
   });
 }
+
+export async function markAllNotificationsRead(notifications = []) {
+  const unread = notifications.filter((n) => !n.isRead && n.id);
+  if (unread.length === 0) return;
+  const nowMs = Date.now();
+  await Promise.all(
+    unread.map((n) =>
+      updateDoc(doc(db, "notifications", n.id), {
+        isRead: true,
+        readAtMs: nowMs,
+      })
+    )
+  );
+}
