@@ -14,6 +14,7 @@ import {
   MAX_SEATS,
   PLATFORMS,
 } from "../constants/platforms";
+import { fetchUserGender } from "../services/userService";
 
 function formatCountdown(expiresAtMs, nowMs) {
   const diffSec = Math.max(0, Math.floor(((expiresAtMs || 0) - nowMs) / 1000));
@@ -40,11 +41,52 @@ export default function OrderCard({
   const [nowMs, setNowMs] = useState(Date.now());
   const [busyAction, setBusyAction] = useState("");
   const [copied, setCopied] = useState(false);
+  const [fallbackHostGender, setFallbackHostGender] = useState("");
+  const [fallbackReqGenders, setFallbackReqGenders] = useState({});
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const direct = order.hostGender || order.creatorGender || "";
+    const hostUid = order.creatorId || order.ownerId;
+    if (!direct && hostUid) {
+      fetchUserGender(hostUid).then((g) => {
+        if (active && g) setFallbackHostGender(g);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [order.hostGender, order.creatorGender, order.creatorId, order.ownerId]);
+
+  useEffect(() => {
+    let active = true;
+    const missing = pendingRequests.filter(
+      (r) => !r.requesterGender && r.requesterId && !fallbackReqGenders[r.requesterId]
+    );
+    if (missing.length === 0) return;
+
+    Promise.all(
+      missing.map(async (r) => [r.requesterId, await fetchUserGender(r.requesterId)])
+    ).then((entries) => {
+      if (!active) return;
+      const updates = {};
+      for (const [uid, g] of entries) {
+        if (g) updates[uid] = g;
+      }
+      if (Object.keys(updates).length > 0) {
+        setFallbackReqGenders((prev) => ({ ...prev, ...updates }));
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [pendingRequests, fallbackReqGenders]);
 
   const isCreator =
     order.creatorId === user.uid || order.ownerId === user.uid;
@@ -135,9 +177,9 @@ export default function OrderCard({
               <Star className="w-3.5 h-3.5 fill-current" />
               5.0
             </span>
-            {order.hostGender && (
+            { (order.hostGender || order.creatorGender || fallbackHostGender) && (
               <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-white dark:bg-[#131314] text-[11px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
-                {order.hostGender}
+                {order.hostGender || order.creatorGender || fallbackHostGender}
               </span>
             )}
           </div>
@@ -205,9 +247,9 @@ export default function OrderCard({
                       <p className="text-xs sm:text-sm font-medium truncate">
                         {req.requesterName}
                       </p>
-                      {req.requesterGender && (
+                      {(req.requesterGender || fallbackReqGenders[req.requesterId]) && (
                         <span className="px-2 py-0.5 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] text-[10px] font-medium text-[#5f6368] dark:text-[#9aa0a6]">
-                          {req.requesterGender}
+                          {req.requesterGender || fallbackReqGenders[req.requesterId]}
                         </span>
                       )}
                       <span className="text-xs sm:text-sm font-medium text-[#1a73e8] dark:text-[#8ab4f8]">

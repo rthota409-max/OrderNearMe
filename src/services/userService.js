@@ -5,6 +5,22 @@ import { GENDER_OPTIONS, validateProfileInput } from "./profileValidation";
 export { GENDER_OPTIONS, validateProfileInput };
 
 const CACHE_PREFIX = "onm_v2_profile_";
+const genderMemoryCache = new Map();
+
+export async function fetchUserGender(uid) {
+  if (!uid) return "";
+  if (genderMemoryCache.has(uid)) {
+    return genderMemoryCache.get(uid);
+  }
+  try {
+    const snap = await getDoc(doc(db, "users", uid));
+    const gender = snap.exists() ? snap.data()?.gender || "" : "";
+    genderMemoryCache.set(uid, gender);
+    return gender;
+  } catch {
+    return "";
+  }
+}
 
 export function getCachedProfile(uid) {
   if (!uid) return null;
