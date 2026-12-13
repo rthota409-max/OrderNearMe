@@ -20,6 +20,12 @@ import {
 import { fetchUserGender } from "../services/userService";
 import UserRatingBadge from "./UserRatingBadge";
 
+const PLATFORM_ACCENT_BORDERS = {
+  blinkit: "#F59E0B",
+  instamart: "#EA580C",
+  zepto: "#7C3AED",
+};
+
 const CANCEL_REASONS = [
   "Changed my mind",
   "Items out of stock",
@@ -242,8 +248,13 @@ export default function OrderCard({
     });
   };
 
+  const accentColor = PLATFORM_ACCENT_BORDERS[order.platform] || "#1A73E8";
+
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/80 backdrop-blur-md shadow-sm hover:shadow-md transition-shadow p-5 sm:p-6 space-y-4">
+    <div
+      className="rounded-2xl border border-slate-200/80 border-l-4 bg-white/95 backdrop-blur-md shadow-[0_8px_28px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_rgba(15,23,42,0.09)] transition-shadow p-5 sm:p-6 space-y-4"
+      style={{ borderLeftColor: accentColor }}
+    >
       {/* Top Row: Platform + Seats + Mode | Countdown */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -257,16 +268,16 @@ export default function OrderCard({
             {platformMeta?.name || order.platform}
           </span>
 
-          <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-medium text-[#475569]">
+          <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-semibold tabular-nums text-[#0F172A]">
             Seats {memberCount}/{MAX_SEATS}
           </span>
 
-          <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-medium text-[#475569]">
+          <span className="px-2.5 py-1 rounded-full border border-slate-200/80 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
             Meet &amp; Order
           </span>
         </div>
 
-        <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-semibold inline-flex items-center gap-1">
+        <span className="px-2.5 py-1 rounded-full bg-[#E8F0FE] text-[#1967D2] text-xs font-bold tabular-nums inline-flex items-center gap-1">
           <Clock className="w-3.5 h-3.5" />
           {formatCountdown(order.expiresAtMs, nowMs)}
         </span>
@@ -300,35 +311,38 @@ export default function OrderCard({
       </div>
 
       {/* Cart Progress Box: Target | Needed / Progress / Current Cart */}
-      <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/80 p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between text-xs sm:text-sm">
-          <span className="text-[#475569]">
+      <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/90 p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <span className="text-[#64748B]">
             Target:{" "}
-            <strong className="font-semibold text-[#0F172A]">
+            <strong className="font-bold tabular-nums text-[#0F172A]">
               ₹{targetCart}
             </strong>
           </span>
-          <span className="font-semibold text-[#16A34A]">
-            {needed > 0 ? `₹${needed} needed` : "Target reached"}
+          <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#16A34A] text-xs font-bold tabular-nums">
+            {needed > 0 ? `₹${needed} needed` : "Target reached!"}
           </span>
         </div>
 
-        <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden">
+        <div className="h-2.5 w-full rounded-full bg-slate-200/90 overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#1A73E8] transition-all"
+            className="h-full rounded-full bg-gradient-to-r from-[#1A73E8] to-[#16A34A] transition-all"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-[#475569]">
+        <div className="flex items-center justify-between text-xs text-[#64748B]">
           <span>
             Current Cart:{" "}
-            <strong className="font-semibold text-[#0F172A]">
+            <strong className="font-bold tabular-nums text-[#0F172A]">
               ₹{acceptedCart}
             </strong>
+            <span className="ml-1.5 text-[11px] tabular-nums text-[#64748B]">
+              ({progressPct}%)
+            </span>
           </span>
           {typeof order.maxCap === "number" && (
-            <span className="text-[#94A3B8]">Max Cap: ₹{order.maxCap}</span>
+            <span className="tabular-nums text-[#64748B]">Max Cap: ₹{order.maxCap}</span>
           )}
         </div>
       </div>
@@ -502,7 +516,7 @@ export default function OrderCard({
                   })
                 )
               }
-              className="w-full h-11 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-medium shadow-sm inline-flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed"
+              className="w-full h-11 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed"
             >
               <CheckCheck className="w-4 h-4" />
               <span>

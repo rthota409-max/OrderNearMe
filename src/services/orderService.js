@@ -21,6 +21,7 @@ import {
 } from "../constants/platforms";
 import { validateOrderInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
+import { sendSystemGroupMessage } from "./groupService";
 
 export { validateOrderInput };
 
@@ -151,12 +152,16 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
 export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
   const nowMs = Date.now();
 
+  let orderData = null;
   let resolvedMemberCount = Number(memberCount || 0);
-  if (orderId && resolvedMemberCount < 2) {
+  if (orderId) {
     try {
       const snap = await getDoc(doc(db, "orders", orderId));
       if (snap.exists()) {
-        resolvedMemberCount = Number(snap.data().memberCount || 1);
+        orderData = snap.data();
+        if (resolvedMemberCount < 2) {
+          resolvedMemberCount = Number(orderData.memberCount || 1);
+        }
       }
     } catch {
       // Fall back to passed memberCount
@@ -198,6 +203,27 @@ export async function closeAndFormGroup({ orderId, groupId, memberCount }) {
       groupFormedAt,
       activeGroupExpiresAt,
       expiresAtMs: activeGroupExpiresAt,
+    });
+
+    const platformName =
+      PLATFORMS.find((p) => p.id === orderData?.platform)?.name ||
+      orderData?.platform ||
+      "Group";
+    const totalCart =
+      orderData?.acceptedCartValue ?? orderData?.currentCart ?? orderData?.myAmount ?? 0;
+    const hostName = orderData?.creatorName || "Host";
+
+    await sendSystemGroupMessage({
+      groupId,
+      type: "group_welcome",
+      billData: {
+        platformName,
+        hostName,
+        totalCart,
+        memberCount: resolvedMemberCount,
+        durationMinutes: 30,
+      },
+      text: `Group locked & active! ${platformName} order hosted by ${hostName} · ${resolvedMemberCount} members · Total Cart ₹${totalCart} · 30-minute active window started.`,
     });
   }
   return { formedGroup: true };

@@ -68,6 +68,7 @@ export async function fetchUserProfile(uid) {
     age: data.age ?? "",
     gender: data.gender || "",
     address: data.address || "",
+    upiId: data.upiId || "",
     profileCompleted: Boolean(data.profileCompleted),
   };
 
@@ -91,6 +92,7 @@ export async function saveUserProfile(user, input) {
   }
 
   const { name, age, gender, address } = validation.normalized;
+  const upiId = (input.upiId || "").trim().slice(0, 80);
   const userRef = doc(db, "users", user.uid);
   const existing = await getDoc(userRef);
 
@@ -102,6 +104,7 @@ export async function saveUserProfile(user, input) {
     age,
     gender,
     address,
+    upiId,
     profileCompleted: true,
     updatedAt: serverTimestamp(),
   };
@@ -120,6 +123,7 @@ export async function saveUserProfile(user, input) {
     age,
     gender,
     address,
+    upiId,
     profileCompleted: true,
   };
 

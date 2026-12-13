@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { ShoppingBag, Plus, Compass, Users, MessageSquare } from "lucide-react";
+import {
+  ShoppingBag,
+  Plus,
+  Compass,
+  Users,
+  MessageSquare,
+  CheckCircle2,
+} from "lucide-react";
 import { auth, googleProvider } from "./firebase";
 import {
   fetchUserProfile,
@@ -497,7 +504,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <NotificationsMenu notifications={notifications} />
+            <NotificationsMenu notifications={notifications} userUid={user.uid} />
             <ProfileMenu
               user={user}
               profile={profile}
@@ -608,6 +615,7 @@ export default function App() {
                 activeGroup={activeGroup}
                 incomingRequests={visibleIncomingRequests}
                 onRespondRequest={respondToJoinRequest}
+                onLockGroup={handleCloseAndFormGroup}
                 onCloseGroup={closeOrderAndGroup}
                 onBack={() => setShowRoomChat(false)}
                 onGoToNearby={() => setActiveTab("request")}
@@ -673,14 +681,15 @@ export default function App() {
         />
       )}
 
-      {/* Toast confirmation */}
+      {/* Top-Center Frosted Glass Toast */}
       {toast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[calc(100%-2rem)] rounded-full bg-[#0F172A] text-white px-4 py-2.5 text-xs font-medium text-center shadow-lg">
-          {toast}
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)] rounded-full border border-slate-200/80 bg-white/95 backdrop-blur-xl text-[#0F172A] px-4 py-2.5 text-xs font-medium shadow-[0_8px_28px_rgba(15,23,42,0.12)] flex items-center justify-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+          <span className="truncate">{toast}</span>
         </div>
       )}
 
-      {/* Floating Active Group Icon (bottom-right, above Rooms tab) */}
+      {/* Floating Active Group Icon (bottom-right, above Floating Dock) */}
       {activeGroup && !(activeTab === "rooms" && showRoomChat) && (
         <button
           type="button"
@@ -690,7 +699,7 @@ export default function App() {
           }}
           aria-label="Open active group chat"
           title="Open active group chat"
-          className="fixed bottom-20 right-4 sm:right-6 z-40 h-11 px-4 rounded-full border border-blue-100 bg-white/90 backdrop-blur-md hover:bg-[#E8F0FE] text-[#0F172A] shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          className="fixed bottom-24 right-4 sm:right-6 z-40 h-11 px-4 rounded-full border border-blue-100 bg-white/95 backdrop-blur-md hover:bg-[#E8F0FE] text-[#0F172A] shadow-lg hover:-translate-y-0.5 transition-all flex items-center gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
         >
           <span className="relative flex h-2.5 w-2.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16A34A] opacity-75" />
@@ -701,9 +710,9 @@ export default function App() {
         </button>
       )}
 
-      {/* Bottom Navigation Bar (Request | Create | Explore | Rooms) */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/80 bg-white/85 backdrop-blur-lg">
-        <div className="max-w-2xl mx-auto h-16 px-2 grid grid-cols-4 items-center">
+      {/* Centered Floating Frosted-Glass Bottom Nav Dock */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 px-4 pb-3 pointer-events-none">
+        <div className="pointer-events-auto max-w-md mx-auto h-16 px-2 rounded-2xl bg-white/90 backdrop-blur-xl shadow-lg border border-slate-200/80 grid grid-cols-4 items-center">
           <button
             type="button"
             onClick={() => setActiveTab("request")}

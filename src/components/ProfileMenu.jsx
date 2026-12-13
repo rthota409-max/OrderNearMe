@@ -21,6 +21,7 @@ export default function ProfileMenu({
   const [age, setAge] = useState(String(profile?.age ?? ""));
   const [gender, setGender] = useState(profile?.gender || "");
   const [address, setAddress] = useState(profile?.address || "");
+  const [upiId, setUpiId] = useState(profile?.upiId || "");
 
   const menuRef = useRef(null);
 
@@ -29,6 +30,7 @@ export default function ProfileMenu({
     setAge(String(profile?.age ?? ""));
     setGender(profile?.gender || "");
     setAddress(profile?.address || "");
+    setUpiId(profile?.upiId || "");
   }, [profile]);
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export default function ProfileMenu({
     setAge(String(profile?.age ?? ""));
     setGender(profile?.gender || "");
     setAddress(profile?.address || "");
+    setUpiId(profile?.upiId || "");
     setError("");
     setSavedNotice(false);
     setEditing(true);
@@ -75,7 +78,7 @@ export default function ProfileMenu({
     setSaving(true);
     setError("");
     try {
-      await onSaveProfile({ name, age, gender, address });
+      await onSaveProfile({ name, age, gender, address, upiId });
       setEditing(false);
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2500);
@@ -175,6 +178,15 @@ export default function ProfileMenu({
                   </p>
                 </div>
 
+                {profile?.upiId && (
+                  <div className="rounded-xl bg-white border border-slate-200/80 px-3 py-2.5">
+                    <p className="text-[#94A3B8] mb-0.5">Default UPI ID</p>
+                    <p className="text-xs font-medium text-[#0F172A] truncate">
+                      {profile.upiId}
+                    </p>
+                  </div>
+                )}
+
                 <div className="rounded-xl bg-white border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <MapPin className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />
@@ -268,6 +280,19 @@ export default function ProfileMenu({
                     onChange={(e) => setAddress(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] resize-none focus:outline-none focus:border-[#1A73E8]"
                     required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                    Default UPI ID (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={upiId}
+                    onChange={(e) => setUpiId(e.target.value)}
+                    placeholder="e.g. name@okicici"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1A73E8]"
                   />
                 </div>
 

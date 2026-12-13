@@ -21,6 +21,7 @@ export default function CreateOrderView({
   const [platform, setPlatform] = useState("blinkit");
   const [myAmount, setMyAmount] = useState("");
   const [targetCart, setTargetCart] = useState("199");
+  const [targetEditedManually, setTargetEditedManually] = useState(false);
   const [maxCap, setMaxCap] = useState("");
   const [waitMinutes, setWaitMinutes] = useState(15);
   const [note, setNote] = useState("");
@@ -260,7 +261,12 @@ export default function CreateOrderView({
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setPlatform(p.id)}
+                  onClick={() => {
+                    setPlatform(p.id);
+                    if (!targetEditedManually) {
+                      setTargetCart("199");
+                    }
+                  }}
                   className={`h-9 px-4 rounded-full border text-xs font-medium transition-colors ${
                     selected
                       ? "border-[#1A73E8]/30 bg-[#E8F0FE] text-[#1967D2] shadow-sm"
@@ -299,7 +305,10 @@ export default function CreateOrderView({
                 type="number"
                 min={MIN_CONTRIBUTION}
                 value={targetCart}
-                onChange={(e) => setTargetCart(e.target.value)}
+                onChange={(e) => {
+                  setTargetEditedManually(true);
+                  setTargetCart(e.target.value);
+                }}
                 placeholder="199"
                 className={`w-full h-11 px-3 rounded-xl border bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none ${targetBorderClass}`}
                 required
@@ -375,7 +384,7 @@ export default function CreateOrderView({
         <button
           type="submit"
           disabled={submitting || !liveValidation.valid}
-          className="w-full h-11 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full h-11 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-sm font-semibold shadow-sm transition-colors disabled:bg-[#CBD5E1] disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed"
         >
           {submitting
             ? "Publishing..."

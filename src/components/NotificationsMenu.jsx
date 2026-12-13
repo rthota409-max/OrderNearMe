@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Bell, Check, CheckCheck, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Bell, Check, CheckCheck, Trash2, X } from "lucide-react";
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -17,12 +17,27 @@ function formatNotifTime(ms) {
   }
 }
 
-export default function NotificationsMenu({ notifications }) {
+export default function NotificationsMenu({ notifications = [], userUid = "" }) {
   const [open, setOpen] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
+  const [clearedBeforeMs, setClearedBeforeMs] = useState(() => {
+    if (!userUid) return 0;
+    try {
+      return Number(localStorage.getItem(`onm_notifs_cleared_${userUid}`)) || 0;
+    } catch {
+      return 0;
+    }
+  });
   const menuRef = useRef(null);
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const visibleNotifications = useMemo(() => {
+    return notifications.filter(
+      (n) => !n.isRead || (n.createdAtMs || 0) > clearedBeforeMs
+    );
+  }, [notifications, clearedBeforeMs]);
+
+  const unreadCount = visibleNotifications.filter((n) => !n.isRead).length;
+  const readCount = visibleNotifications.filter((n) => n.isRead).length;
 
   useEffect(() => {
     if (!open) return;
@@ -45,9 +60,21 @@ export default function NotificationsMenu({ notifications }) {
   const handleMarkAllRead = async () => {
     setMarkingAll(true);
     try {
-      await markAllNotificationsRead(notifications);
+      await markAllNotificationsRead(visibleNotifications);
     } finally {
       setMarkingAll(false);
+    }
+  };
+
+  const handleClearRead = () => {
+    const now = Date.now();
+    setClearedBeforeMs(now);
+    if (userUid) {
+      try {
+        localStorage.setItem(`onm_notifs_cleared_${userUid}`, String(now));
+      } catch {
+        // Ignore storage errors
+      }
     }
   };
 
@@ -57,30 +84,42 @@ export default function NotificationsMenu({ notifications }) {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Notifications"
-        className="relative w-10 h-10 rounded-full border border-slate-200/80 bg-white/80 hover:bg-white flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+        className="relative w-10 h-10 rounded-full border border-slate-200/80 bg-white/90 hover:bg-white shadow-sm flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
       >
         <Bell className="w-4 h-4 text-[#475569]" />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#DC2626]" />
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold tabular-nums flex items-center justify-center shadow-sm">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[310px] sm:w-[350px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-xl p-4 z-50">
+        <div className="absolute right-0 mt-2 w-[320px] sm:w-[360px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-[0_8px_28px_rgba(15,23,42,0.12)] p-4 z-50">
           <div className="flex items-center justify-between px-1 pb-3 gap-2">
             <span className="text-sm font-semibold text-[#0F172A]">
               Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   disabled={markingAll}
                   onClick={handleMarkAllRead}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium text-[#1967D2] hover:bg-[#E8F0FE] inline-flex items-center gap-1 disabled:opacity-60"
+                  className="px-2 py-1 rounded-full text-[11px] font-medium text-[#1967D2] hover:bg-[#E8F0FE] inline-flex items-center gap-1 disabled:opacity-60"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   <span>Mark all read</span>
+                </button>
+              )}
+              {readCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearRead}
+                  className="px-2 py-1 rounded-full text-[11px] font-medium text-[#64748B] hover:bg-slate-100 inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Clear read</span>
                 </button>
               )}
               <button
@@ -94,12 +133,12 @@ export default function NotificationsMenu({ notifications }) {
           </div>
 
           <div className="max-h-[320px] overflow-y-auto space-y-2">
-            {notifications.length === 0 ? (
-              <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/70 p-4 text-center text-xs text-[#94A3B8]">
+            {visibleNotifications.length === 0 ? (
+              <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/70 p-4 text-center text-xs text-[#64748B]">
                 No notifications yet.
               </div>
             ) : (
-              notifications.slice(0, 20).map((item) => (
+              visibleNotifications.slice(0, 20).map((item) => (
                 <div
                   key={item.id}
                   onClick={() => !item.isRead && markNotificationRead(item.id)}
@@ -113,7 +152,7 @@ export default function NotificationsMenu({ notifications }) {
                     <p className="text-xs font-semibold text-[#0F172A]">{item.title}</p>
                     <div className="flex items-center gap-1 shrink-0">
                       {item.createdAtMs && (
-                        <span className="text-[10px] text-[#94A3B8]">
+                        <span className="text-[10px] tabular-nums text-[#64748B]">
                           {formatNotifTime(item.createdAtMs)}
                         </span>
                       )}
