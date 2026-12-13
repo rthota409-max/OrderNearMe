@@ -1,0 +1,112 @@
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { db } from "../firebase";
+import { GENDER_OPTIONS, validateProfileInput } from "./profileValidation";
+
+export { GENDER_OPTIONS, validateProfileInput };
+
+const CACHE_PREFIX = "onm_v2_profile_";
+
+export function getCachedProfile(uid) {
+  if (!uid) return null;
+  try {
+    const raw = localStorage.getItem(`${CACHE_PREFIX}${uid}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedProfile(uid, profile) {
+  if (!uid || !profile) return;
+  try {
+    localStorage.setItem(`${CACHE_PREFIX}${uid}`, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearCachedProfile(uid) {
+  if (!uid) return;
+  try {
+    localStorage.removeItem(`${CACHE_PREFIX}${uid}`);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * Fetches the unique profile tied to a Google Account UID (`users/{uid}`).
+ */
+export async function fetchUserProfile(uid) {
+  if (!uid) return null;
+  const userRef = doc(db, "users", uid);
+  const snap = await getDoc(userRef);
+  if (!snap.exists()) return null;
+
+  const data = snap.data();
+  const profile = {
+    uid,
+    email: data.email || "",
+    photoURL: data.photoURL || "",
+    name: data.name || "",
+    age: data.age ?? "",
+    gender: data.gender || "",
+    address: data.address || "",
+    profileCompleted: Boolean(data.profileCompleted),
+  };
+
+  if (profile.profileCompleted) {
+    setCachedProfile(uid, profile);
+  }
+  return profile;
+}
+
+/**
+ * Creates or updates the single unique profile document for this Google Account (`users/{uid}`).
+ */
+export async function saveUserProfile(user, input) {
+  if (!user?.uid) {
+    throw new Error("You must be signed in with Google.");
+  }
+
+  const validation = validateProfileInput(input);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const { name, age, gender, address } = validation.normalized;
+  const userRef = doc(db, "users", user.uid);
+  const existing = await getDoc(userRef);
+
+  const payload = {
+    uid: user.uid,
+    email: user.email || "",
+    photoURL: user.photoURL || "",
+    name,
+    age,
+    gender,
+    address,
+    profileCompleted: true,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (!existing.exists()) {
+    payload.createdAt = serverTimestamp();
+  }
+
+  await setDoc(userRef, payload, { merge: true });
+
+  const savedProfile = {
+    uid: user.uid,
+    email: user.email || "",
+    photoURL: user.photoURL || "",
+    name,
+    age,
+    gender,
+    address,
+    profileCompleted: true,
+  };
+
+  setCachedProfile(user.uid, savedProfile);
+  return savedProfile;
+}
