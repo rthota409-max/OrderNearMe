@@ -31,7 +31,7 @@ export default function ActiveGroupView({
   user,
   profile,
   activeGroup,
-  incomingRequests,
+  incomingRequests = [],
   onRespondRequest,
   onCloseGroup,
   onBack,
@@ -115,7 +115,9 @@ export default function ActiveGroupView({
     : activeGroup.expiresAtMs || 0;
   const minsLeft = Math.max(0, Math.ceil((groupExpiry - nowMs) / 60000));
   const platformMeta = PLATFORMS.find((p) => p.id === activeGroup.platform);
-  const members = Array.isArray(activeGroup.members) ? activeGroup.members : [];
+  const members = Array.isArray(activeGroup.members)
+    ? activeGroup.members.filter(Boolean)
+    : [];
   const memberCount = Math.max(
     1,
     members.length || activeGroup.memberIds?.length || 1

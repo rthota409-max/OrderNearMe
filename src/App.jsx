@@ -35,6 +35,7 @@ import ExploreAppsView from "./components/ExploreAppsView";
 import CreateOrderView from "./components/CreateOrderView";
 import ActiveGroupView from "./components/ActiveGroupView";
 import HistoryView from "./components/HistoryView";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -484,7 +485,8 @@ export default function App() {
 
         {/* ROOMS TAB (Active Group Chat or Rooms List + Previous Groups History) */}
         {activeTab === "rooms" && (
-          <div className="space-y-6">
+          <ErrorBoundary onReset={() => setShowRoomChat(false)}>
+            <div className="space-y-6">
             {activeGroup && showRoomChat ? (
               <ActiveGroupView
                 user={user}
@@ -537,7 +539,8 @@ export default function App() {
                 <HistoryView user={user} groups={myGroups} />
               </>
             )}
-          </div>
+            </div>
+          </ErrorBoundary>
         )}
       </main>
 
