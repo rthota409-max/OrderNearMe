@@ -2,6 +2,7 @@ import {
   arrayUnion,
   collection,
   doc,
+  getDoc,
   getDocs,
   increment,
   onSnapshot,
@@ -12,6 +13,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import { ACTIVE_GROUP_DURATION_MS } from "../constants/platforms";
 import { validateJoinInput } from "./orderValidation";
 import { createNotification } from "./notificationService";
 
@@ -154,18 +156,54 @@ export async function respondToJoinRequest({ req, decision }) {
   });
 
   if (decision === "accepted") {
+    const nowMs = Date.now();
+
     if (req.groupId) {
-      await updateDoc(doc(db, "groups", req.groupId), {
-        memberIds: arrayUnion(req.requesterId),
-        members: arrayUnion({
-          uid: req.requesterId,
-          name: req.requesterName || "Member",
-          address: req.requesterAddress || "",
-          amount: req.contributionAmount || 0,
-          role: "member",
-        }),
-        currentCart: increment(req.contributionAmount || 0),
-      });
+      const groupRef = doc(db, "groups", req.groupId);
+      const groupSnap = await getDoc(groupRef);
+      const existingData = groupSnap.exists() ? groupSnap.data() : null;
+
+      const startedAt =
+        typeof existingData?.activeGroupStartedAt === "number"
+          ? existingData.activeGroupStartedAt
+          : nowMs;
+      const expiresAt = startedAt + ACTIVE_GROUP_DURATION_MS;
+
+      const memberEntry = {
+        uid: req.requesterId,
+        name: req.requesterName || "Member",
+        address: req.requesterAddress || "",
+        amount: req.contributionAmount || 0,
+        role: "member",
+      };
+
+      if (groupSnap.exists()) {
+        await updateDoc(groupRef, {
+          status: "active",
+          activeGroupStartedAt: startedAt,
+          activeGroupExpiresAt: expiresAt,
+          expiresAtMs: expiresAt,
+          memberIds: arrayUnion(req.requesterId),
+          members: arrayUnion(memberEntry),
+          currentCart: increment(req.contributionAmount || 0),
+        });
+      } else {
+        await setDoc(groupRef, {
+          orderId: req.orderId || "",
+          creatorId: req.creatorId || req.ownerId,
+          ownerId: req.ownerId || req.creatorId,
+          platform: req.platform || "",
+          status: "active",
+          activeGroupStartedAt: startedAt,
+          activeGroupExpiresAt: expiresAt,
+          expiresAtMs: expiresAt,
+          memberIds: [req.ownerId || req.creatorId, req.requesterId],
+          members: [memberEntry],
+          currentCart: req.contributionAmount || 0,
+          createdAtMs: nowMs,
+          createdAt: serverTimestamp(),
+        });
+      }
     }
 
     if (req.orderId) {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ACTIVE_GROUP_DURATION_MS,
   canFormGroup,
   MAX_DISTANCE_METERS,
   PLATFORM_IDS,
@@ -56,8 +57,33 @@ test("isOrderActive and isGroupActive respect status and 60m expiry", () => {
     isGroupActive({ status: "active", memberIds: ["u1", "u2"], expiresAtMs: now - 1 }, now),
     false
   );
+  assert.equal(ACTIVE_GROUP_DURATION_MS, 30 * 60 * 1000);
   assert.equal(
-    isGroupActive({ status: "completed", memberIds: ["u1", "u2"], expiresAtMs: now + 10_000 }, now),
+    isGroupActive(
+      {
+        status: "active",
+        memberIds: ["u1", "u2"],
+        activeGroupStartedAt: now,
+        activeGroupExpiresAt: now + ACTIVE_GROUP_DURATION_MS,
+      },
+      now + ACTIVE_GROUP_DURATION_MS - 1
+    ),
+    true
+  );
+  assert.equal(
+    isGroupActive(
+      {
+        status: "active",
+        memberIds: ["u1", "u2"],
+        activeGroupStartedAt: now,
+        activeGroupExpiresAt: now + ACTIVE_GROUP_DURATION_MS,
+      },
+      now + ACTIVE_GROUP_DURATION_MS
+    ),
+    false
+  );
+  assert.equal(
+    isGroupActive({ status: "closed", memberIds: ["u1", "u2"], expiresAtMs: now + 10_000 }, now),
     false
   );
   assert.equal(canFormGroup(1), false);

@@ -8,6 +8,7 @@ export const PLATFORM_IDS = PLATFORMS.map((p) => p.id);
 
 export const MAX_DISTANCE_METERS = 150;
 export const ORDER_EXPIRY_MS = 15 * 60 * 1000; // default 15 minutes
+export const ACTIVE_GROUP_DURATION_MS = 30 * 60 * 1000; // 30 minutes active group window
 export const WAIT_DURATIONS = [5, 10, 15, 30];
 export const ORDER_TYPES = ["immediate", "scheduled"];
 export const EXTENSION_MS = 5 * 60 * 1000; // +5 minutes
@@ -36,7 +37,11 @@ export function isGroupActive(group, nowMs = Date.now()) {
   ) {
     return false;
   }
-  if (typeof group.expiresAtMs === "number" && group.expiresAtMs <= nowMs) {
+  const expiry =
+    typeof group.activeGroupExpiresAt === "number"
+      ? group.activeGroupExpiresAt
+      : group.expiresAtMs;
+  if (typeof expiry === "number" && expiry <= nowMs) {
     return false;
   }
   return true;

@@ -72,10 +72,11 @@ export default function ActiveGroupView({
   const isCreator =
     activeGroup.creatorId === user.uid || activeGroup.ownerId === user.uid;
   const stillActive = isGroupActive(activeGroup, nowMs);
-  const minsLeft = Math.max(
-    0,
-    Math.ceil(((activeGroup.expiresAtMs || 0) - nowMs) / 60000)
-  );
+  const groupExpiry =
+    typeof activeGroup.activeGroupExpiresAt === "number"
+      ? activeGroup.activeGroupExpiresAt
+      : activeGroup.expiresAtMs || 0;
+  const minsLeft = Math.max(0, Math.ceil((groupExpiry - nowMs) / 60000));
   const platformMeta = PLATFORMS.find((p) => p.id === activeGroup.platform);
   const members = Array.isArray(activeGroup.members) ? activeGroup.members : [];
   const memberCount = Math.max(1, members.length || activeGroup.memberIds?.length || 1);

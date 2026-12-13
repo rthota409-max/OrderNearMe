@@ -131,13 +131,13 @@ export async function closeOrderAndGroup({ orderId, groupId }) {
   const nowMs = Date.now();
   if (orderId) {
     await updateDoc(doc(db, "orders", orderId), {
-      status: "completed",
+      status: "closed",
       closedAtMs: nowMs,
     });
   }
   if (groupId) {
     await updateDoc(doc(db, "groups", groupId), {
-      status: "completed",
+      status: "closed",
       closedAtMs: nowMs,
     });
   }

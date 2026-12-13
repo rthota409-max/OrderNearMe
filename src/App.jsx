@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { ShoppingBag, Plus, Compass, Users } from "lucide-react";
+import { ShoppingBag, Plus, Compass, Users, MessageSquare } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
 import {
   fetchUserProfile,
@@ -46,6 +46,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [activeTab, setActiveTab] = useState("request");
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [orders, setOrders] = useState([]);
   const [myRequests, setMyRequests] = useState([]);
@@ -170,11 +171,37 @@ export default function App() {
     };
   }, [user?.uid, profile?.profileCompleted]);
 
-  const nowMs = Date.now();
+  // Keep reactive clock updated so 30-min group expiry hides the floating icon automatically
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(interval);
+  }, []);
 
   const activeGroup = useMemo(() => {
     return myGroups.find((g) => isGroupActive(g, nowMs)) || null;
   }, [myGroups, nowMs]);
+
+  // Schedule exact timeout at activeGroupExpiresAt for instant auto-hide without page reload
+  useEffect(() => {
+    if (!activeGroup) return;
+    const expiry =
+      typeof activeGroup.activeGroupExpiresAt === "number"
+        ? activeGroup.activeGroupExpiresAt
+        : activeGroup.expiresAtMs;
+    if (typeof expiry !== "number") return;
+
+    const remainingMs = expiry - Date.now();
+    if (remainingMs <= 0) {
+      setNowMs(Date.now());
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setNowMs(Date.now() + 1);
+    }, Math.min(remainingMs + 50, 2147483647));
+
+    return () => clearTimeout(timeout);
+  }, [activeGroup]);
 
   const myActiveOrder = useMemo(() => {
     if (!user?.uid) return null;
@@ -476,6 +503,24 @@ export default function App() {
         <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-md w-[calc(100%-2rem)] rounded-full bg-[#202124] dark:bg-[#e3e3e3] text-white dark:text-[#1f1f1f] px-4 py-2.5 text-xs font-medium text-center shadow-lg">
           {toast}
         </div>
+      )}
+
+      {/* Floating Active Group Icon (bottom-right, above Rooms tab) */}
+      {activeGroup && activeTab !== "rooms" && (
+        <button
+          type="button"
+          onClick={() => setActiveTab("rooms")}
+          aria-label="Open active group chat"
+          title="Open active group chat"
+          className="fixed bottom-20 right-4 sm:right-6 z-40 h-11 px-4 rounded-full border border-[#dadce0] dark:border-[#3c4043] bg-[#f8f9fa] dark:bg-[#1e1f20] hover:bg-[#f1f3f4] dark:hover:bg-[#282a2c] text-[#1f1f1f] dark:text-[#e3e3e3] shadow-lg flex items-center gap-2.5"
+        >
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34a853] opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#188038] dark:bg-[#81c995]" />
+          </span>
+          <MessageSquare className="w-4 h-4 text-[#1a73e8] dark:text-[#8ab4f8]" />
+          <span className="text-xs font-medium">Active Order</span>
+        </button>
       )}
 
       {/* Bottom Navigation Bar (Request | Create | Explore | Rooms) */}
