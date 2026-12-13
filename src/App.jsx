@@ -167,6 +167,7 @@ export default function App() {
           coords: {
             lat: position.coords.latitude,
             lng: position.coords.longitude,
+            accuracy: Math.round(position.coords.accuracy || 0),
           },
           error: "",
         });
@@ -185,7 +186,7 @@ export default function App() {
       {
         enableHighAccuracy: true,
         timeout: 12000,
-        maximumAge: 60000,
+        maximumAge: 10000,
       }
     );
   }, []);

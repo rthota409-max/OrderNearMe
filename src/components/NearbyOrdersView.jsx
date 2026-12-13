@@ -52,7 +52,7 @@ export default function NearbyOrdersView({
     return () => clearInterval(interval);
   }, []);
 
-  const allNearbyActiveOrders = useMemo(() => {
+  const allActiveWithDistance = useMemo(() => {
     if (locationState.status !== "granted" || !locationState.coords) return [];
 
     return orders
@@ -65,9 +65,21 @@ export default function NearbyOrdersView({
           order.lat,
           order.lng
         ),
-      }))
-      .filter((order) => order.distanceMeters <= MAX_DISTANCE_METERS);
+      }));
   }, [orders, locationState, nowMs]);
+
+  const allNearbyActiveOrders = useMemo(() => {
+    return allActiveWithDistance.filter(
+      (order) => order.distanceMeters <= MAX_DISTANCE_METERS
+    );
+  }, [allActiveWithDistance]);
+
+  const nearestOutsideOrder = useMemo(() => {
+    const outside = allActiveWithDistance
+      .filter((o) => o.distanceMeters > MAX_DISTANCE_METERS && o.distanceMeters <= 2000)
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+    return outside[0] || null;
+  }, [allActiveWithDistance]);
 
   const counts = useMemo(() => {
     const map = { all: allNearbyActiveOrders.length, blinkit: 0, instamart: 0, zepto: 0 };
@@ -224,6 +236,11 @@ export default function NearbyOrdersView({
           <p className="mt-1.5 text-sm text-[#475569]">
             Start an order and people nearby can join to hit the target cart faster.
           </p>
+          {nearestOutsideOrder && (
+            <p className="mt-2.5 text-xs font-medium text-[#1967D2] bg-[#E8F0FE]/80 rounded-xl px-3 py-2 max-w-sm mx-auto">
+              1 active order is ~{nearestOutsideOrder.distanceMeters}m away (outside {MAX_DISTANCE_METERS}m GPS radius). Tap &ldquo;150m Near Only&rdquo; above to refresh GPS.
+            </p>
+          )}
           {!hasActiveGroup && (
             <button
               type="button"
